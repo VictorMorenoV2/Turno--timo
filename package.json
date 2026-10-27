@@ -1,0 +1,11 @@
+{
+  "name": "turno-optimo",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Sistema de control de flota terrestre Turno Óptimo - Práctica profesional",
+  "scripts": {
+    "instalar": "npm install --prefix backend && npm install --prefix frontend",
+    "backend": "npm run dev --prefix backend",
+    "frontend": "npm run dev --prefix frontend"
+  }
+}
