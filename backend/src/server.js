@@ -4,6 +4,7 @@
 require('dotenv').config();
 const express = require('express');
 const verificarSesion = require('./middleware/verificarSesion');
+const requierePermiso = require('./middleware/requierePermiso');
 
 const app = express();
 app.use(express.json());
@@ -16,12 +17,16 @@ app.get('/api/salud', (req, res) => {
 // Rutas públicas
 app.use('/api/auth', require('./routes/auth'));
 
-// Rutas protegidas: requieren haber iniciado sesión
-app.use('/api/cuadros', verificarSesion, require('./routes/cuadros'));
-app.use('/api/patios', verificarSesion, require('./routes/patios'));
-app.use('/api/trayectos', verificarSesion, require('./routes/trayectos'));
-app.use('/api/tiempos-vacio', verificarSesion, require('./routes/tiemposVacio'));
-app.use('/api/frecuencias', verificarSesion, require('./routes/frecuencias'));
+// Módulo Administración de Usuarios (cada ruta revisa su propio permiso)
+app.use('/api/usuarios', verificarSesion, require('./routes/usuarios'));
+
+// Módulo Programación de Buses: requiere sesión y el permiso MOD_BUSES
+const permisoBuses = requierePermiso('MOD_BUSES');
+app.use('/api/cuadros', verificarSesion, permisoBuses, require('./routes/cuadros'));
+app.use('/api/patios', verificarSesion, permisoBuses, require('./routes/patios'));
+app.use('/api/trayectos', verificarSesion, permisoBuses, require('./routes/trayectos'));
+app.use('/api/tiempos-vacio', verificarSesion, permisoBuses, require('./routes/tiemposVacio'));
+app.use('/api/frecuencias', verificarSesion, permisoBuses, require('./routes/frecuencias'));
 
 // Manejo de errores que vienen de PostgreSQL
 app.use((error, req, res, next) => {

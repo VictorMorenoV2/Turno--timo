@@ -24,7 +24,10 @@ export default function Encabezado() {
         <Bus size={22} /> Turno Óptimo
       </Link>
       <div className="encabezado-usuario">
-        <span>{usuario ? usuario.nombre_completo : ''}</span>
+        <span className="encabezado-nombre">
+          {usuario ? usuario.nombre_completo : ''}
+          {usuario && usuario.rol_nombre && <small>{usuario.rol_nombre}</small>}
+        </span>
         <button className="boton-secundario" onClick={() => setConfirmando(true)}>
           <LogOut size={16} /> Cerrar sesión
         </button>

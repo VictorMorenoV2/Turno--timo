@@ -1,6 +1,7 @@
 /**
  * Autenticación (rutas públicas, no requieren sesión).
  * Todo se valida en PostgreSQL, contra la tabla "usuarios".
+ * El login también devuelve los permisos del rol del usuario.
  *
  * POST /api/auth/login        { usuario, contrasena }                       fn_login
  * POST /api/auth/registro     { nombres, apellidos, tipo_documento, numero_documento,
@@ -21,7 +22,10 @@ router.post('/login', async (req, res, next) => {
     const datosUsuario = resultado.rows[0];
     const token = jwt.sign(datosUsuario, process.env.JWT_SECRET, { expiresIn: '8h' });
 
-    res.json({ token, usuario: datosUsuario });
+    // Permisos del rol del usuario, para que el frontend sepa qué módulos mostrar
+    const permisos = await db.query('SELECT * FROM fn_permisos_usuario($1)', [datosUsuario.id]);
+
+    res.json({ token, usuario: datosUsuario, permisos: permisos.rows.map((fila) => fila.codigo) });
   } catch (error) {
     // Si fn_login rechaza el ingreso (RAISE EXCEPTION), se responde 401 con su mensaje
     if (error.code === 'P0001') {

@@ -34,7 +34,7 @@ export default function Login() {
 
     try {
       const respuesta = await peticion('POST', '/auth/login', { usuario, contrasena });
-      guardarSesion(respuesta.token, respuesta.usuario);
+      guardarSesion(respuesta.token, respuesta.usuario, respuesta.permisos);
       navegar('/');
     } catch (err) {
       setError(err.message);

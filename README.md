@@ -8,7 +8,7 @@ Práctica profesional de Ingeniería de Sistemas (2026).
 
 | # | Módulo | Estado |
 |---|---|---|
-| 1 | Administración de Usuarios | Pendiente |
+| 1 | Administración de Usuarios | Funcional (mi información, listado de usuarios, roles y permisos) |
 | 2 | Programación de Buses | En desarrollo (cuadros: patios, trayectos, tiempos y frecuencias) |
 | 3 | Programación de Conductores | Pendiente |
 | 4 | Mini FMS | Pendiente |
@@ -38,6 +38,8 @@ Se pueden ver en pgAdmin: `turno_optimo → Schemas → public → Functions`.
 | Tema | Funciones |
 |---|---|
 | Usuarios | `fn_login`, `fn_registrar_usuario`, `fn_restablecer_contrasena`, `fn_cambiar_contrasena`, `fn_validar_contrasena` |
+| Administración de usuarios | `fn_mi_informacion`, `fn_listar_usuarios`, `fn_actualizar_usuario` |
+| Roles y permisos | `fn_usuario_tiene_permiso`, `fn_permisos_usuario`, `fn_listar_roles`, `fn_listar_permisos`, `fn_listar_rol_permisos`, `fn_guardar_permisos_rol` |
 | Cuadros | `fn_listar_cuadros`, `fn_obtener_cuadro`, `fn_crear_cuadro`, `fn_actualizar_cuadro`, `fn_eliminar_cuadro` |
 | Patios | `fn_listar_patios`, `fn_guardar_patio`, `fn_eliminar_patio` |
 | Trayectos | `fn_listar_trayectos`, `fn_guardar_trayecto`, `fn_guardar_tiempos_trayecto`, `fn_eliminar_trayecto` |
@@ -96,13 +98,13 @@ Todos los tiempos y frecuencias usan **3 variables: mínimo, óptimo y máximo**
 ## Inicio de sesión
 
 El login se valida en PostgreSQL con `fn_login` contra la tabla `usuarios`.
-Pueden ingresar los usuarios **activos** con perfil `Admin` o `Usuario`;
-los que tienen perfil `NULL` reciben el mensaje "Su usuario no tiene un perfil autorizado para ingresar".
+Pueden ingresar los usuarios **activos** que tengan un **rol** asignado;
+los que no tienen rol reciben el mensaje "Su usuario no tiene un rol asignado. Contacte al administrador".
 
 La pantalla de login tiene tres botones:
 
 - **Ingresar**: inicia sesión (token JWT de 8 horas).
-- **Registrarse**: ventana con nombres, apellidos, documento, fecha de nacimiento, correo, celular, usuario y contraseña. Se guarda con `fn_registrar_usuario`, que valida mayoría de edad, formato de correo y celular, contraseña segura (8+ caracteres con letras y números) y que usuario, correo y documento no estén repetidos. El usuario queda con perfil `Usuario` y ya puede ingresar.
+- **Registrarse**: ventana con nombres, apellidos, documento, fecha de nacimiento, correo, celular, usuario y contraseña. Se guarda con `fn_registrar_usuario`, que valida mayoría de edad, formato de correo y celular, contraseña segura (8+ caracteres con letras y números) y que usuario, correo y documento no estén repetidos. El usuario queda con el rol **Usuario registrado** (solo ve su información) hasta que el administrador le asigne su rol real.
 - **¿Olvidó su contraseña?**: ventana donde el usuario confirma su identidad con usuario + correo + número de documento y escribe una contraseña nueva (`fn_restablecer_contrasena`).
 
 Al **cerrar sesión** se muestra una ventana de confirmación.
@@ -115,3 +117,31 @@ En pgAdmin, abrir el Query Tool sobre la base `turno_optimo` y ejecutar:
 ```sql
 SELECT fn_cambiar_contrasena('admin', 'NuevaContraseña');
 ```
+
+## Roles y permisos
+
+Tablas: `roles`, `permisos` (catálogo) y `rol_permisos` (qué permisos tiene cada rol).
+Cada usuario tiene un `rol_id`. El backend revisa el permiso **en PostgreSQL en cada petición**
+(`fn_usuario_tiene_permiso`), así que un cambio de permisos aplica de inmediato.
+
+| Permiso | Admin | Usuario general | Prog. buses | Prog. conductores | Ejecutor FMS | Usuario registrado |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| Ver mi información | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Ver listado de usuarios | ✓ | ✓ | | | | |
+| Editar usuarios (rol y estado) | ✓ | ✓ | | | | |
+| Editar roles y permisos | ✓ | | | | | |
+| Programación de Buses | ✓ | ✓ | ✓ | | | |
+| Programación de Conductores | ✓ | ✓ | | ✓ | | |
+| Mini FMS | ✓ | ✓ | | | ✓ | |
+
+Reglas de seguridad (validadas en PostgreSQL):
+
+- Nadie puede cambiar su propio rol ni desactivarse.
+- Solo quien tiene "Editar roles y permisos" puede asignar o quitar el rol Administrador.
+- El rol Administrador no puede perder el permiso "Editar roles y permisos".
+
+### Módulo Administración de Usuarios
+
+1. **Mi información**: datos personales del usuario que inició sesión, su rol y sus permisos (solo lectura).
+2. **Listado de usuarios**: tabla con buscador; quien tiene "Editar usuarios" cambia el rol y el estado.
+3. **Roles y permisos**: permisos de cada rol; solo el Administrador los puede modificar (el Usuario general los ve en modo consulta).

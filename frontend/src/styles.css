@@ -436,3 +436,94 @@ tfoot td { background: var(--ink-100); }
 @media (max-width: 560px) {
   .rejilla-campos { grid-template-columns: 1fr; }
 }
+
+/* ---------- Encabezado: nombre y rol del usuario ---------- */
+.encabezado-nombre { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2; }
+.encabezado-nombre small { font-family: var(--fuente-datos); font-size: 0.7rem; color: var(--route-500); }
+
+/* ---------- Menú: tarjeta sin acceso ---------- */
+.tarjeta-bloqueada { opacity: 0.55; cursor: not-allowed; }
+.tarjeta-bloqueada:hover { transform: none; border-color: var(--ink-200); box-shadow: 0 4px 20px rgba(10, 11, 13, 0.04); }
+.tarjeta-bloqueada .icono-modulo { background: var(--ink-100); border-color: var(--ink-200); color: var(--ink-400); }
+.etiqueta { display: inline-flex; align-items: center; gap: 4px; }
+
+/* ---------- Módulo Administración de Usuarios ---------- */
+.pestanas { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+
+/* Ficha de datos (Mi información) */
+.ficha-datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.ficha-datos > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  background: var(--ink-50);
+  border: 1px solid var(--ink-100);
+  border-radius: 10px;
+}
+.ficha-datos span { font-size: 0.78rem; color: var(--ink-500); }
+.ficha-datos strong { font-weight: 600; color: var(--ink-900); overflow-wrap: anywhere; }
+
+/* Chips (permisos, totales) */
+.lista-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+.chip {
+  font-size: 0.8rem;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: var(--route-100);
+  color: var(--route-700);
+  border: 1px solid var(--route-300);
+}
+.chip-alerta { background: #FFF8EB; color: #9A6400; border-color: var(--alerta); }
+
+/* Estados en la tabla de usuarios */
+.estado-activo { background: #E8F7EF; color: var(--exito); border: 1px solid #A7E3C3; }
+.estado-inactivo { background: #FDECEC; color: var(--peligro); border: 1px solid #F5B5B7; }
+.estado-sin-rol { background: #FFF8EB; color: #9A6400; border: 1px solid var(--alerta); }
+
+/* Casillas de verificación con texto al lado */
+.casilla { display: flex; align-items: center; gap: 8px; margin-top: 14px; color: var(--ink-700); cursor: pointer; }
+.casilla input { width: auto; }
+
+/* Roles y permisos: lista a la izquierda, detalle a la derecha */
+.roles-layout { display: grid; grid-template-columns: 260px 1fr; gap: 20px; margin-top: 12px; }
+.roles-lista { display: flex; flex-direction: column; gap: 8px; }
+.rol-item {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  background: var(--blanco);
+  color: var(--ink-900);
+  border: 1px solid var(--ink-200);
+  box-shadow: none;
+}
+.rol-item span { font-size: 0.75rem; color: var(--ink-500); font-weight: 400; }
+.rol-item:hover { background: var(--route-100); }
+.rol-item-activo, .rol-item-activo:hover { background: var(--route-100); border-color: var(--route-500); }
+.roles-detalle { border: 1px solid var(--ink-200); border-radius: 12px; padding: 18px 20px; }
+.titulo-rol { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; }
+.titulo-rol svg { color: var(--route-500); }
+.grupo-permisos { margin-top: 6px; }
+.casilla-permiso { align-items: flex-start; padding: 8px 10px; margin-top: 6px; border-radius: 8px; }
+.casilla-permiso:hover { background: var(--ink-50); }
+.casilla-permiso input { margin-top: 3px; }
+.casilla-permiso span { display: flex; flex-direction: column; }
+.casilla-permiso small { color: var(--ink-500); font-size: 0.8rem; }
+
+@media (max-width: 760px) {
+  .roles-layout { grid-template-columns: 1fr; }
+}
+
+/* Contenedor más ancho para módulos con tablas grandes */
+.contenedor-ancho { max-width: 1280px; }
+/* Celda con correo y celular en dos líneas */
+.celda-contacto { display: table-cell; }
+.celda-contacto small { display: block; color: var(--ink-500); font-size: 0.8rem; }
+/* Los datos (documentos, cantidades, fechas) no se parten en dos líneas */
+td.dato { white-space: nowrap; }
