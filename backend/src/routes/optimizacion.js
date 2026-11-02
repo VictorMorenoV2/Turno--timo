@@ -7,7 +7,9 @@
  * GET  /api/optimizacion/cuadros/:id/corridas       fn_listar_corridas
  * GET  /api/optimizacion/corridas/:id?desde=N       estado, iteraciones nuevas y soluciones
  * GET  /api/optimizacion/soluciones/:id             fn_obtener_solucion (con detalle)
- * PUT  /api/optimizacion/cuadros/:id/solucion       { solucion_id }  fn_seleccionar_solucion
+ * PUT  /api/optimizacion/cuadros/:id/solucion       { solucion_id }  fn_confirmar_solucion (bloquea el cuadro)
+ * GET  /api/optimizacion/cuadros/:id/bloqueo        fn_estado_bloqueo
+ * GET  /api/optimizacion/cuadros-bloqueados         fn_listar_cuadros_bloqueados
  */
 const express = require('express');
 const db = require('../db');
@@ -102,10 +104,33 @@ router.get('/soluciones/:id', async (req, res, next) => {
   }
 });
 
+// Confirma la solución definitiva: el cuadro queda BLOQUEADO (ya no se puede editar)
 router.put('/cuadros/:id/solucion', async (req, res, next) => {
   try {
-    const resultado = await db.query('SELECT fn_seleccionar_solucion($1, $2) AS mensaje', [req.params.id, req.body.solucion_id]);
+    const resultado = await db.query('SELECT fn_confirmar_solucion($1, $2, $3) AS mensaje', [
+      req.params.id, req.body.solucion_id, req.usuario.id,
+    ]);
     res.json({ mensaje: resultado.rows[0].mensaje });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ¿El cuadro está bloqueado? quién lo confirmó, cuándo y con qué solución
+router.get('/cuadros/:id/bloqueo', async (req, res, next) => {
+  try {
+    const resultado = await db.query('SELECT * FROM fn_estado_bloqueo($1)', [req.params.id]);
+    res.json(resultado.rows[0] || { bloqueado: false });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Cuadros bloqueados (los usará el módulo de Programación de Conductores)
+router.get('/cuadros-bloqueados', async (req, res, next) => {
+  try {
+    const resultado = await db.query('SELECT * FROM fn_listar_cuadros_bloqueados()');
+    res.json(resultado.rows);
   } catch (error) {
     next(error);
   }

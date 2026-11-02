@@ -586,3 +586,56 @@ td.dato { white-space: nowrap; }
 .valor-ajustado { color: var(--route-700); text-decoration: underline; text-decoration-color: var(--route-300); }
 .detalle-buses { margin-top: 16px; }
 .detalle-buses summary { cursor: pointer; color: var(--route-500); font-weight: 600; }
+
+/* ---------- Cuadro bloqueado (solución definitiva) ---------- */
+.estado-bloqueado {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: var(--route-900); color: var(--blanco); border: 1px solid var(--route-900);
+}
+.aviso-bloqueo {
+  display: flex; gap: 12px; align-items: flex-start;
+  margin: 12px 0 4px; padding: 12px 16px;
+  background: var(--route-100); border: 1px solid var(--route-300); border-radius: 12px;
+  color: var(--route-900);
+}
+.aviso-bloqueo svg { flex-shrink: 0; margin-top: 2px; }
+.aviso-bloqueo div { display: flex; flex-direction: column; gap: 2px; }
+.aviso-bloqueo span { font-size: 0.88rem; color: var(--ink-700); }
+.paso svg { margin-left: 2px; opacity: 0.6; }
+
+/* fieldset sin estilo propio: solo sirve para deshabilitar todo el contenido de un paso */
+.fieldset-bloqueo { border: none; margin: 0; padding: 0; min-width: 0; }
+.fieldset-bloqueo:disabled input,
+.fieldset-bloqueo:disabled select,
+.fieldset-bloqueo:disabled textarea { background: var(--ink-50); color: var(--ink-600); }
+
+.caja-definitiva {
+  display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+  margin: 8px 0 12px; padding: 16px 18px;
+  border: 1px solid var(--route-300); border-radius: 12px;
+  background: linear-gradient(90deg, var(--route-100), var(--blanco));
+}
+.caja-definitiva .texto-suave { margin: 0; }
+
+/* ---------- Diagrama de Gantt ---------- */
+.gantt { margin-top: 8px; }
+.gantt-area {
+  position: relative; max-height: 560px; overflow-y: auto;
+  border: 1px solid var(--ink-200); border-radius: 12px; background: var(--blanco);
+}
+.gantt-area svg { display: block; width: 100%; height: auto; }
+.gantt-fila-par { fill: var(--ink-50); }
+.gantt-servicio { fill: var(--route-100); }
+.gantt-servicio-texto { font-family: var(--fuente-titulos); font-size: 13px; font-weight: 700; fill: var(--route-900); }
+.gantt-bus-texto { font-family: var(--fuente-datos); font-size: 11px; font-weight: 600; fill: var(--ink-900); }
+.gantt-viaje { cursor: default; }
+.gantt-viaje:hover rect:nth-child(2) { fill: var(--route-700); }
+.gantt-clave { display: inline-block; width: 18px; height: 10px; border-radius: 3px; }
+.gantt-clave-vacio { height: 4px; }
+.gantt-tooltip {
+  position: absolute; pointer-events: none; z-index: 2;
+  background: var(--blanco); border: 1px solid var(--ink-200); border-radius: 8px;
+  padding: 8px 10px; font-size: 0.8rem; color: var(--ink-600); white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(10, 11, 13, 0.1);
+}
+.gantt-tooltip strong { font-family: var(--fuente-datos); color: var(--ink-950); }

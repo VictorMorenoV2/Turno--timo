@@ -58,6 +58,8 @@ export default function PasoDatosGenerales({ cuadroId, alGuardar }) {
           <select value={estado} onChange={(e) => setEstado(e.target.value)}>
             <option value="BORRADOR">Borrador</option>
             <option value="TERMINADO">Terminado</option>
+            {/* BLOQUEADO solo se asigna al confirmar la solución definitiva (paso 6) */}
+            <option value="BLOQUEADO" disabled>Bloqueado (solución definitiva)</option>
           </select>
         </>
       )}

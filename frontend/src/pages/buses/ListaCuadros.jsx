@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Database } from 'lucide-react';
+import { Database, Lock } from 'lucide-react';
 import Encabezado from '../../components/Encabezado.jsx';
 import { peticion } from '../../api.js';
 
@@ -100,12 +100,21 @@ export default function ListaCuadros() {
                   <td className="dato">{cuadro.total_patios}</td>
                   <td className="dato">{cuadro.total_buses}</td>
                   <td className="dato">{cuadro.total_trayectos}</td>
-                  <td><span className={'estado estado-' + cuadro.estado.toLowerCase()}>{cuadro.estado}</span></td>
+                  <td>
+                    <span className={'estado estado-' + cuadro.estado.toLowerCase()}>
+                      {cuadro.estado === 'BLOQUEADO' && <Lock size={11} />} {cuadro.estado}
+                    </span>
+                  </td>
                   <td className="dato">{cuadro.solucion_id ? cuadro.solucion_buses + ' buses' : '—'}</td>
                   <td className="dato">{new Date(cuadro.creado_en).toLocaleDateString()}</td>
                   <td className="acciones">
-                    <button className="boton-pequeno" onClick={() => navegar('/buses/cuadros/' + cuadro.id)}>Abrir</button>
-                    <button className="boton-pequeno boton-peligro" onClick={() => eliminar(cuadro)}>Eliminar</button>
+                    <button className="boton-pequeno" onClick={() => navegar('/buses/cuadros/' + cuadro.id)}>
+                      {cuadro.estado === 'BLOQUEADO' ? 'Ver' : 'Abrir'}
+                    </button>
+                    {/* Un cuadro bloqueado no se puede eliminar (PostgreSQL también lo impide) */}
+                    {cuadro.estado !== 'BLOQUEADO' && (
+                      <button className="boton-pequeno boton-peligro" onClick={() => eliminar(cuadro)}>Eliminar</button>
+                    )}
                   </td>
                 </tr>
               ))}

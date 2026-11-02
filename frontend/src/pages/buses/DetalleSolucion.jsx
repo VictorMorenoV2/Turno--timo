@@ -2,6 +2,7 @@
  * Detalle de una solución: valores elegidos por el optimizador, uso de patios y buses.
  * Los datos vienen de la columna "detalle" (JSON) de la tabla soluciones.
  */
+import GanttSolucion from './GanttSolucion.jsx';
 
 function formatear(valor) {
   return Math.round(Number(valor)).toLocaleString('es-CO');
@@ -31,6 +32,9 @@ export default function DetalleSolucion({ solucion }) {
           registre tiempos en vacío desde otros patios.
         </p>
       )}
+
+      <h4 className="ventana-seccion">Diagrama de Gantt: viajes de cada bus por servicio</h4>
+      <GanttSolucion detalle={d} />
 
       <h4 className="ventana-seccion">¿De dónde sale el costo?</h4>
       <table>

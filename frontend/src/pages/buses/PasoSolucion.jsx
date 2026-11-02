@@ -4,12 +4,19 @@
  *  1. Revisa que el cuadro esté completo (fn_validar_cuadro).
  *  2. Inicia la optimización y muestra el tiempo que lleva procesando.
  *  3. Mientras trabaja, consulta el avance cada 0,7 segundos y actualiza la gráfica.
- *  4. Cada mejora se guarda como una solución: el usuario puede verla y elegir con cuál
- *     queda almacenado el cuadro (fn_seleccionar_solucion).
+ *  4. Cada mejora se guarda como una solución: el usuario puede verla (con su diagrama de Gantt)
+ *     y CONFIRMAR una como definitiva (fn_confirmar_solucion). Al confirmar, el cuadro queda
+ *     BLOQUEADO y puede pasar al módulo de Programación de Conductores.
+ *
+ * Props:
+ *  - cuadroId
+ *  - alConfirmar: avisa al editor que el cuadro se bloqueó (para mostrar el aviso arriba)
  */
 import { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, Play, Timer } from 'lucide-react';
-import { peticion } from '../../api.js';
+import { useNavigate } from 'react-router-dom';
+import { ArrowRight, CheckCircle2, Lock, Play, ShieldCheck, Timer } from 'lucide-react';
+import { peticion, tienePermiso } from '../../api.js';
+import Ventana from '../../components/Ventana.jsx';
 import GraficoIteraciones from './GraficoIteraciones.jsx';
 import DetalleSolucion from './DetalleSolucion.jsx';
 
@@ -22,13 +29,16 @@ function formatearTiempo(ms) {
   return (ms / 1000).toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' s';
 }
 
-export default function PasoSolucion({ cuadroId }) {
+export default function PasoSolucion({ cuadroId, alConfirmar }) {
+  const navegar = useNavigate();
   const [problemas, setProblemas] = useState(null);       // null = cargando
+  const [bloqueado, setBloqueado] = useState(false);
   const [corridas, setCorridas] = useState([]);
   const [corrida, setCorrida] = useState(null);           // corrida que se está mostrando
   const [iteraciones, setIteraciones] = useState([]);
   const [soluciones, setSoluciones] = useState([]);
-  const [solucionVista, setSolucionVista] = useState(null); // detalle de la solución seleccionada en pantalla
+  const [solucionVista, setSolucionVista] = useState(null); // detalle de la solución que se está viendo
+  const [porConfirmar, setPorConfirmar] = useState(null);   // solución en la ventana de confirmación
   const [cantidadIteraciones, setCantidadIteraciones] = useState(2000);
   const [cronometro, setCronometro] = useState(0);
   const [error, setError] = useState('');
@@ -62,17 +72,24 @@ export default function PasoSolucion({ cuadroId }) {
     return datos;
   }
 
-  // Al abrir el paso: validar el cuadro y mostrar la última corrida (si hay)
+  // Al abrir el paso: si el cuadro está bloqueado se muestra su solución definitiva;
+  // si no, se valida el cuadro y se muestra la última corrida (si hay)
   useEffect(() => {
     async function iniciar() {
       try {
+        const bloqueo = await peticion('GET', '/optimizacion/cuadros/' + cuadroId + '/bloqueo');
+        setBloqueado(bloqueo.bloqueado);
         setProblemas(await peticion('GET', '/optimizacion/cuadros/' + cuadroId + '/validar'));
         const lista = await cargarCorridas();
-        if (lista.length > 0) {
+
+        if (bloqueo.bloqueado && bloqueo.solucion_id) {
+          const definitiva = await peticion('GET', '/optimizacion/soluciones/' + bloqueo.solucion_id);
+          await cargarCorrida(definitiva.corrida_id, true);
+          setSolucionVista(definitiva);
+        } else if (lista.length > 0) {
           const datos = await cargarCorrida(lista[0].id, true);
-          const elegida = datos.soluciones.find((s) => s.seleccionada);
           const ultima = datos.soluciones[datos.soluciones.length - 1];
-          if (elegida || ultima) verSolucion((elegida || ultima).id);
+          if (ultima) verSolucion(ultima.id);
         }
       } catch (err) {
         setError(err.message);
@@ -136,14 +153,19 @@ export default function PasoSolucion({ cuadroId }) {
     }
   }
 
-  async function seleccionar(solucionId) {
+  // Confirmar la solución definitiva (después de la ventana de confirmación)
+  async function confirmar() {
     setError('');
     try {
-      const r = await peticion('PUT', '/optimizacion/cuadros/' + cuadroId + '/solucion', { solucion_id: solucionId });
+      const r = await peticion('PUT', '/optimizacion/cuadros/' + cuadroId + '/solucion', { solucion_id: porConfirmar.id });
+      setPorConfirmar(null);
       setAviso(r.mensaje);
+      setBloqueado(true);
       await cargarCorrida(corrida.id);
-      verSolucion(solucionId);
+      await verSolucion(porConfirmar.id);
+      if (alConfirmar) alConfirmar();
     } catch (err) {
+      setPorConfirmar(null);
       setError(err.message);
     }
   }
@@ -163,54 +185,80 @@ export default function PasoSolucion({ cuadroId }) {
   const inicial = soluciones.find((s) => s.iteracion === 0);
   const mejor = soluciones.length > 0 ? soluciones.reduce((a, b) => (Number(b.costo) < Number(a.costo) ? b : a)) : null;
   const mejora = inicial && mejor ? (1 - Number(mejor.costo) / Number(inicial.costo)) * 100 : 0;
+  const puedeIrAConductores = tienePermiso('MOD_CONDUCTORES');
 
   return (
     <div>
       <h3>Paso 6 · Solución del cuadro</h3>
-      <p className="texto-suave">
-        El optimizador ajusta las frecuencias, los tiempos de recorrido y los tiempos en vacío dentro de sus valores
-        mínimo y máximo, buscando usar menos buses y menos tiempo en vacío sin alejarse mucho de los valores óptimos.
-      </p>
 
-      {problemas.length > 0 ? (
-        <div className="aviso">
-          <strong>Complete el cuadro antes de optimizar:</strong>
-          <ul className="lista-problemas">
-            {problemas.map((p) => <li key={p}>{p}</li>)}
-          </ul>
+      {bloqueado ? (
+        // ---------- Cuadro bloqueado: solución definitiva ----------
+        <div className="caja-definitiva">
+          <div>
+            <h4 className="titulo-rol"><ShieldCheck size={18} /> Solución definitiva confirmada</h4>
+            <p className="texto-suave">
+              El cuadro ya no se puede modificar ni volver a optimizar. Su programación de buses está lista para
+              asignar conductores.
+            </p>
+          </div>
+          {puedeIrAConductores ? (
+            <button type="button" onClick={() => navegar('/conductores?cuadro=' + cuadroId)}>
+              Continuar a Programación de Conductores <ArrowRight size={16} />
+            </button>
+          ) : (
+            <p className="ayuda"><Lock size={13} /> Su rol no tiene acceso al módulo de Programación de Conductores.</p>
+          )}
         </div>
       ) : (
-        <div className="barra-optimizar">
-          <div>
-            <label htmlFor="iteraciones">Iteraciones</label>
-            <input
-              id="iteraciones"
-              className="input-tiempo"
-              type="number"
-              min="50"
-              max="20000"
-              step="50"
-              value={cantidadIteraciones}
-              onChange={(e) => setCantidadIteraciones(e.target.value)}
-              disabled={enProceso}
-            />
-          </div>
-          <button type="button" onClick={optimizar} disabled={enProceso}>
-            <Play size={16} /> {enProceso ? 'Optimizando...' : 'Optimizar cuadro'}
-          </button>
+        <>
+          <p className="texto-suave">
+            El optimizador ajusta las frecuencias, los tiempos de recorrido y los tiempos en vacío dentro de sus valores
+            mínimo y máximo, buscando usar menos buses y menos tiempo en vacío sin alejarse mucho de los valores óptimos.
+          </p>
 
-          {corridas.length > 1 && (
-            <div>
-              <label htmlFor="corrida">Corrida</label>
-              <select id="corrida" value={corrida ? corrida.id : ''} onChange={(e) => cambiarCorrida(Number(e.target.value))} disabled={enProceso}>
-                {corridas.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    #{c.id} · {c.iteraciones} iteraciones · {c.estado === 'TERMINADA' ? 'mejor ' + formatearCosto(c.mejor_costo) : c.estado}
-                  </option>
-                ))}
-              </select>
+          {problemas.length > 0 ? (
+            <div className="aviso">
+              <strong>Complete el cuadro antes de optimizar:</strong>
+              <ul className="lista-problemas">
+                {problemas.map((p) => <li key={p}>{p}</li>)}
+              </ul>
+            </div>
+          ) : (
+            <div className="barra-optimizar">
+              <div>
+                <label htmlFor="iteraciones">Iteraciones</label>
+                <input
+                  id="iteraciones"
+                  className="input-tiempo"
+                  type="number"
+                  min="50"
+                  max="20000"
+                  step="50"
+                  value={cantidadIteraciones}
+                  onChange={(e) => setCantidadIteraciones(e.target.value)}
+                  disabled={enProceso}
+                />
+              </div>
+              <button type="button" onClick={optimizar} disabled={enProceso}>
+                <Play size={16} /> {enProceso ? 'Optimizando...' : 'Optimizar cuadro'}
+              </button>
             </div>
           )}
+        </>
+      )}
+
+      {corridas.length > 1 && (
+        <div className="barra-optimizar">
+          <div>
+            <label htmlFor="corrida">Corrida</label>
+            <select id="corrida" value={corrida ? corrida.id : ''} onChange={(e) => cambiarCorrida(Number(e.target.value))} disabled={enProceso}>
+              {corridas.map((c) => (
+                <option key={c.id} value={c.id}>
+                  #{c.id} · {c.iteraciones} iteraciones · {c.estado === 'TERMINADA' ? 'mejor ' + formatearCosto(c.mejor_costo) : c.estado}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
       )}
 
@@ -278,9 +326,12 @@ export default function PasoSolucion({ cuadroId }) {
                   </td>
                   <td className="acciones">
                     <button className="boton-pequeno boton-secundario" onClick={() => verSolucion(s.id)}>Ver</button>
-                    {s.seleccionada
-                      ? <span className="estado estado-terminado">Seleccionada</span>
-                      : <button className="boton-pequeno" onClick={() => seleccionar(s.id)} disabled={enProceso}>Seleccionar</button>}
+                    {s.seleccionada && <span className="estado estado-bloqueado"><Lock size={11} /> Definitiva</span>}
+                    {!s.seleccionada && !bloqueado && (
+                      <button className="boton-pequeno" onClick={() => setPorConfirmar(s)} disabled={enProceso}>
+                        Confirmar como definitiva
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -291,12 +342,34 @@ export default function PasoSolucion({ cuadroId }) {
             <>
               <h4 className="ventana-seccion">
                 Detalle de la solución · iteración {solucionVista.iteracion}
-                {solucionVista.seleccionada && ' (seleccionada para el cuadro)'}
+                {solucionVista.seleccionada && ' (solución definitiva del cuadro)'}
               </h4>
               <DetalleSolucion solucion={solucionVista} />
             </>
           )}
         </>
+      )}
+
+      {/* Ventana de confirmación: después de esto el cuadro queda bloqueado */}
+      {porConfirmar && (
+        <Ventana titulo="Confirmar solución definitiva" icono={Lock} ancho={480} alCerrar={() => setPorConfirmar(null)}>
+          <p>
+            ¿Confirma la solución de la <strong>iteración {porConfirmar.iteracion}</strong> como definitiva?
+          </p>
+          <div className="tarjetas-resumen">
+            <div><span>Costo</span><strong className="dato">{formatearCosto(porConfirmar.costo)}</strong></div>
+            <div><span>Buses</span><strong className="dato">{porConfirmar.buses_usados}</strong></div>
+            <div><span>Viajes</span><strong className="dato">{porConfirmar.total_viajes}</strong></div>
+          </div>
+          <p className="aviso">
+            El cuadro quedará <strong>BLOQUEADO</strong>: no se podrán modificar sus patios, trayectos, tiempos ni
+            frecuencias, ni volver a optimizarlo. Esta acción no se puede deshacer desde el sistema.
+          </p>
+          <div className="ventana-botones">
+            <button type="button" className="boton-secundario" onClick={() => setPorConfirmar(null)}>Cancelar</button>
+            <button type="button" onClick={confirmar}><Lock size={16} /> Confirmar y bloquear</button>
+          </div>
+        </Ventana>
       )}
     </div>
   );

@@ -47,7 +47,8 @@ Se pueden ver en pgAdmin: `turno_optimo → Schemas → public → Functions`.
 | Frecuencias | `fn_listar_frecuencias`, `fn_crear_frecuencia`, `fn_eliminar_frecuencia` |
 | Tablas auxiliares | `fn_aux_listar_*`, `fn_aux_guardar_*`, `fn_aux_eliminar_*`, `fn_aux_crear_frecuencia` |
 | Importar a un cuadro | `fn_importar_patios`, `fn_importar_trayectos`, `fn_importar_tiempos_vacio` |
-| Optimización | `fn_validar_cuadro`, `fn_iniciar_corrida`, `fn_guardar_iteraciones`, `fn_guardar_solucion`, `fn_terminar_corrida`, `fn_listar_corridas`, `fn_obtener_corrida`, `fn_listar_iteraciones`, `fn_listar_soluciones`, `fn_obtener_solucion`, `fn_seleccionar_solucion`, `fn_marcar_corridas_interrumpidas` |
+| Optimización | `fn_validar_cuadro`, `fn_iniciar_corrida`, `fn_guardar_iteraciones`, `fn_guardar_solucion`, `fn_terminar_corrida`, `fn_listar_corridas`, `fn_obtener_corrida`, `fn_listar_iteraciones`, `fn_listar_soluciones`, `fn_obtener_solucion`, `fn_confirmar_solucion`, `fn_marcar_corridas_interrumpidas` |
+| Bloqueo del cuadro | `fn_verificar_cuadro_editable`, `fn_estado_bloqueo`, `fn_listar_cuadros_bloqueados`, triggers `trg_proteger_*` |
 | Ayuda | `fn_validar_tres_valores` (mínimo <= óptimo <= máximo) |
 
 ## Estructura de carpetas
@@ -176,4 +177,17 @@ editarlos dentro del cuadro no cambia las tablas auxiliares. También se puede s
 
 4. Cada iteración se guarda (`corrida_iteraciones`) para la gráfica de líneas, y cada mejora de al menos
    0,5 % se guarda como una solución (`soluciones`). La pantalla muestra el tiempo procesando y el avance en vivo.
-5. El usuario ve cada solución en detalle y elige con cuál queda el cuadro (`cuadros.solucion_id`, estado TERMINADO).
+5. El usuario ve cada solución en detalle, con su **diagrama de Gantt** (eje X: horas del día; eje Y: cada
+   servicio con una fila por bus, sus viajes y sus recorridos en vacío), y **confirma** una como definitiva.
+
+## Solución definitiva y bloqueo del cuadro
+
+Al confirmar la solución (`fn_confirmar_solucion`) el cuadro queda en estado **BLOQUEADO** y se guarda quién y
+cuándo lo confirmó (`cuadros.bloqueado_por`, `cuadros.bloqueado_en`).
+
+- Unos **triggers** en `cuadros`, `patios`, `trayectos`, `tiempos_vacio` y `frecuencias` rechazan cualquier
+  cambio a un cuadro bloqueado, venga de la pantalla, de la API o de pgAdmin. Tampoco se puede eliminar,
+  volver a optimizar ni confirmar otra solución.
+- En pantalla los pasos 1 a 5 quedan en modo solo lectura y el cuadro abre directamente en su solución.
+- Los cuadros bloqueados quedan disponibles para el módulo **Programación de Conductores**
+  (`fn_listar_cuadros_bloqueados`), al que se pasa con el botón "Continuar a Programación de Conductores".
