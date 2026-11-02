@@ -2,10 +2,14 @@
  * Paso 3: nombre de los trayectos y su distancia en kilómetros.
  */
 import { useEffect, useState } from 'react';
+import { Download } from 'lucide-react';
 import { peticion } from '../../api.js';
+import VentanaImportar from './VentanaImportar.jsx';
 
 export default function PasoTrayectos({ cuadroId }) {
   const [trayectos, setTrayectos] = useState([]);
+  const [importando, setImportando] = useState(false); // ventana de importar abierta
+  const [aviso, setAviso] = useState('');
   const [nombre, setNombre] = useState('');
   const [distancia, setDistancia] = useState('');
   const [editandoId, setEditandoId] = useState(null);
@@ -65,8 +69,32 @@ export default function PasoTrayectos({ cuadroId }) {
 
   return (
     <div>
-      <h3>Paso 3 · Trayectos</h3>
-      <p className="texto-suave">Registre los trayectos que se van a programar y su distancia.</p>
+      <div className="titulo-con-accion">
+        <div>
+          <h3>Paso 3 · Trayectos</h3>
+          <p className="texto-suave">
+            Registre los trayectos desde cero o impórtelos de las tablas auxiliares
+            (se copian también sus tiempos y frecuencias).
+          </p>
+        </div>
+        <button type="button" className="boton-secundario" onClick={() => setImportando(true)}>
+          <Download size={16} /> Importar de tablas auxiliares
+        </button>
+      </div>
+
+      {aviso && <p className="mensaje-ok">{aviso}</p>}
+      {importando && (
+        <VentanaImportar
+          tipo="trayectos"
+          cuadroId={cuadroId}
+          alCerrar={() => setImportando(false)}
+          alImportar={(mensaje) => {
+            setImportando(false);
+            setAviso(mensaje);
+            cargarTrayectos();
+          }}
+        />
+      )}
 
       <form onSubmit={guardar} className="formulario-linea">
         <div>

@@ -527,3 +527,62 @@ tfoot td { background: var(--ink-100); }
 .celda-contacto small { display: block; color: var(--ink-500); font-size: 0.8rem; }
 /* Los datos (documentos, cantidades, fechas) no se parten en dos líneas */
 td.dato { white-space: nowrap; }
+
+
+/* ---------- Programación de Buses: tablas auxiliares e importar ---------- */
+.botones-derecha { display: flex; gap: 8px; flex-wrap: wrap; }
+.titulo-con-accion { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.lista-importar { max-height: 320px; overflow-y: auto; border: 1px solid var(--ink-200); border-radius: 10px; padding: 4px 8px; margin-top: 6px; }
+
+/* ---------- Paso 6: Solución ---------- */
+.barra-optimizar { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; margin: 6px 0 12px; }
+.barra-optimizar select { min-width: 260px; }
+.lista-problemas { margin: 6px 0 0; padding-left: 20px; }
+.mensaje-ok svg { vertical-align: -2px; }
+
+/* Tarjetas con los indicadores principales */
+.tarjetas-resumen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+  margin: 14px 0 10px;
+}
+.tarjetas-resumen > div {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 12px 14px; border: 1px solid var(--ink-200); border-radius: 12px; background: var(--blanco);
+}
+.tarjetas-resumen span { display: flex; align-items: center; gap: 4px; font-size: 0.78rem; color: var(--ink-500); }
+.tarjetas-resumen strong { font-size: 1.35rem; color: var(--ink-950); }
+
+/* Barra de avance de la optimización */
+.barra-progreso { height: 8px; background: var(--ink-100); border-radius: 99px; overflow: hidden; }
+.barra-progreso > div { height: 100%; background: var(--route-500); border-radius: 99px; transition: width 0.3s; }
+
+/* Gráfica de líneas */
+.grafico { margin-top: 8px; }
+.grafico-leyenda { display: flex; gap: 18px; flex-wrap: wrap; font-size: 0.82rem; color: var(--ink-600); margin-bottom: 6px; }
+.grafico-leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+.grafico-leyenda i { display: inline-block; width: 18px; height: 2px; border-radius: 2px; }
+.grafico-punto-leyenda { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #1347C2; border: 2px solid var(--blanco); box-shadow: 0 0 0 1px #1347C2; }
+.grafico-area { position: relative; border: 1px solid var(--ink-200); border-radius: 12px; padding: 8px; background: var(--blanco); }
+.grafico-area svg { display: block; width: 100%; height: auto; }
+.grafico-guia { stroke: var(--ink-100); stroke-width: 1; }
+.grafico-cruz { stroke: var(--ink-400); stroke-width: 1; }
+.grafico-texto { font-family: var(--fuente-datos); font-size: 11px; fill: var(--ink-500); }
+.grafico-solucion { cursor: pointer; outline: none; }
+.grafico-solucion:focus circle:nth-child(2) { stroke: var(--route-300); }
+.grafico-tooltip {
+  position: absolute; top: 12px; transform: translateX(-50%); pointer-events: none;
+  background: var(--blanco); border: 1px solid var(--ink-200); border-radius: 8px;
+  padding: 8px 10px; font-size: 0.8rem; color: var(--ink-600); white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(10, 11, 13, 0.1);
+}
+.grafico-tooltip-titulo { font-family: var(--fuente-datos); color: var(--ink-500); margin-bottom: 4px; }
+.grafico-tooltip i { display: inline-block; width: 12px; height: 2px; margin-right: 6px; vertical-align: middle; }
+.grafico-tooltip strong { font-family: var(--fuente-datos); color: var(--ink-950); margin-right: 4px; }
+
+/* Tabla de soluciones y detalle */
+.fila-activa td { background: var(--route-100); }
+.valor-ajustado { color: var(--route-700); text-decoration: underline; text-decoration-color: var(--route-300); }
+.detalle-buses { margin-top: 16px; }
+.detalle-buses summary { cursor: pointer; color: var(--route-500); font-weight: 600; }

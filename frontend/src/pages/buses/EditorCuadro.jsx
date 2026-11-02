@@ -1,12 +1,13 @@
 /**
  * Programación de Buses - Crear / editar un cuadro.
  *
- * El cuadro se parametriza en 5 pasos (vistas):
+ * El cuadro se parametriza en 5 pasos y se resuelve en el paso 6:
  *   1. Datos generales
- *   2. Patios y buses por patio
- *   3. Trayectos y distancia
+ *   2. Patios y buses por patio            (desde cero o importados de tablas auxiliares)
+ *   3. Trayectos y distancia               (desde cero o importados de tablas auxiliares)
  *   4. Tiempos de recorrido y tiempos en vacío
  *   5. Frecuencias
+ *   6. Solución (optimización)
  *
  * Si el cuadro es nuevo, solo se muestra el paso 1. Al guardarlo
  * ya existe en la base de datos y se habilitan los demás pasos.
@@ -19,8 +20,9 @@ import PasoPatios from './PasoPatios.jsx';
 import PasoTrayectos from './PasoTrayectos.jsx';
 import PasoTiempos from './PasoTiempos.jsx';
 import PasoFrecuencias from './PasoFrecuencias.jsx';
+import PasoSolucion from './PasoSolucion.jsx';
 
-const pasos = ['Datos generales', 'Patios', 'Trayectos', 'Tiempos', 'Frecuencias'];
+const pasos = ['Datos generales', 'Patios', 'Trayectos', 'Tiempos', 'Frecuencias', 'Solución'];
 
 export default function EditorCuadro() {
   const { id } = useParams(); // undefined cuando es un cuadro nuevo
@@ -42,7 +44,7 @@ export default function EditorCuadro() {
   return (
     <div>
       <Encabezado />
-      <main className="contenedor">
+      <main className={'contenedor' + (pasoActual === 6 ? ' contenedor-ancho' : '')}>
         <Link to="/buses" className="enlace-volver">← Volver a la lista de cuadros</Link>
         <h2>{esNuevo ? 'Nuevo cuadro' : 'Cuadro #' + id}</h2>
 
@@ -70,6 +72,7 @@ export default function EditorCuadro() {
           {pasoActual === 3 && <PasoTrayectos cuadroId={id} />}
           {pasoActual === 4 && <PasoTiempos cuadroId={id} />}
           {pasoActual === 5 && <PasoFrecuencias cuadroId={id} />}
+          {pasoActual === 6 && <PasoSolucion cuadroId={id} />}
         </div>
 
         {/* Botones para moverse entre pasos */}

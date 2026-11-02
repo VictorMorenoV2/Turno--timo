@@ -4,6 +4,7 @@
  */
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Database } from 'lucide-react';
 import Encabezado from '../../components/Encabezado.jsx';
 import { peticion } from '../../api.js';
 
@@ -61,7 +62,12 @@ export default function ListaCuadros() {
             />
             <button type="submit" className="boton-secundario">Buscar</button>
           </form>
-          <button onClick={() => navegar('/buses/cuadros/nuevo')}>+ Nuevo cuadro</button>
+          <div className="botones-derecha">
+            <button className="boton-secundario" onClick={() => navegar('/buses/auxiliares')}>
+              <Database size={16} /> Tablas auxiliares
+            </button>
+            <button onClick={() => navegar('/buses/cuadros/nuevo')}>+ Nuevo cuadro</button>
+          </div>
         </div>
 
         {error && <p className="mensaje-error">{error}</p>}
@@ -76,6 +82,7 @@ export default function ListaCuadros() {
                 <th>Buses</th>
                 <th>Trayectos</th>
                 <th>Estado</th>
+                <th>Solución</th>
                 <th>Creado</th>
                 <th>Acciones</th>
               </tr>
@@ -83,7 +90,7 @@ export default function ListaCuadros() {
             <tbody>
               {cuadros.length === 0 && (
                 <tr>
-                  <td colSpan="8" className="sin-datos">No hay cuadros para mostrar</td>
+                  <td colSpan="9" className="sin-datos">No hay cuadros para mostrar</td>
                 </tr>
               )}
               {cuadros.map((cuadro) => (
@@ -94,6 +101,7 @@ export default function ListaCuadros() {
                   <td className="dato">{cuadro.total_buses}</td>
                   <td className="dato">{cuadro.total_trayectos}</td>
                   <td><span className={'estado estado-' + cuadro.estado.toLowerCase()}>{cuadro.estado}</span></td>
+                  <td className="dato">{cuadro.solucion_id ? cuadro.solucion_buses + ' buses' : '—'}</td>
                   <td className="dato">{new Date(cuadro.creado_en).toLocaleDateString()}</td>
                   <td className="acciones">
                     <button className="boton-pequeno" onClick={() => navegar('/buses/cuadros/' + cuadro.id)}>Abrir</button>

@@ -9,7 +9,7 @@ Práctica profesional de Ingeniería de Sistemas (2026).
 | # | Módulo | Estado |
 |---|---|---|
 | 1 | Administración de Usuarios | Funcional (mi información, listado de usuarios, roles y permisos) |
-| 2 | Programación de Buses | En desarrollo (cuadros: patios, trayectos, tiempos y frecuencias) |
+| 2 | Programación de Buses | Funcional (tablas auxiliares, cuadros, optimización y selección de solución) |
 | 3 | Programación de Conductores | Pendiente |
 | 4 | Mini FMS | Pendiente |
 
@@ -45,6 +45,9 @@ Se pueden ver en pgAdmin: `turno_optimo → Schemas → public → Functions`.
 | Trayectos | `fn_listar_trayectos`, `fn_guardar_trayecto`, `fn_guardar_tiempos_trayecto`, `fn_eliminar_trayecto` |
 | Tiempos en vacío | `fn_listar_tiempos_vacio`, `fn_guardar_tiempo_vacio` |
 | Frecuencias | `fn_listar_frecuencias`, `fn_crear_frecuencia`, `fn_eliminar_frecuencia` |
+| Tablas auxiliares | `fn_aux_listar_*`, `fn_aux_guardar_*`, `fn_aux_eliminar_*`, `fn_aux_crear_frecuencia` |
+| Importar a un cuadro | `fn_importar_patios`, `fn_importar_trayectos`, `fn_importar_tiempos_vacio` |
+| Optimización | `fn_validar_cuadro`, `fn_iniciar_corrida`, `fn_guardar_iteraciones`, `fn_guardar_solucion`, `fn_terminar_corrida`, `fn_listar_corridas`, `fn_obtener_corrida`, `fn_listar_iteraciones`, `fn_listar_soluciones`, `fn_obtener_solucion`, `fn_seleccionar_solucion`, `fn_marcar_corridas_interrumpidas` |
 | Ayuda | `fn_validar_tres_valores` (mínimo <= óptimo <= máximo) |
 
 ## Estructura de carpetas
@@ -145,3 +148,32 @@ Reglas de seguridad (validadas en PostgreSQL):
 1. **Mi información**: datos personales del usuario que inició sesión, su rol y sus permisos (solo lectura).
 2. **Listado de usuarios**: tabla con buscador; quien tiene "Editar usuarios" cambia el rol y el estado.
 3. **Roles y permisos**: permisos de cada rol; solo el Administrador los puede modificar (el Usuario general los ve en modo consulta).
+
+## Tablas auxiliares
+
+Catálogos maestros (`aux_patios`, `aux_trayectos`, `aux_tiempos_vacio`, `aux_frecuencias`) que cualquier cuadro
+puede reutilizar. Desde los pasos **Patios** y **Trayectos** del cuadro se pueden importar: los datos se **copian**
+al cuadro (también los tiempos de recorrido, las frecuencias y los tiempos en vacío que correspondan), así que
+editarlos dentro del cuadro no cambia las tablas auxiliares. También se puede seguir creando todo desde cero.
+
+## Solución del cuadro (paso 6)
+
+1. `fn_validar_cuadro` revisa que el cuadro esté completo.
+2. El optimizador (`backend/src/services/optimizador.js`, **recocido simulado**) decide, para cada parámetro,
+   qué valor usar entre su mínimo y su máximo: frecuencia de cada franja, tiempo de recorrido de cada trayecto
+   y tiempo en vacío de cada patio-trayecto.
+3. Con esos valores arma los viajes, asigna buses (un bus encadena viajes de su trayecto) y los ubica en el
+   patio con menor tiempo en vacío que tenga cupo. Calcula un **costo**:
+
+| Concepto | Costo |
+|---|---|
+| Cada bus usado | 1000 |
+| Cada minuto en vacío (ida y regreso al patio) | 1 |
+| Cada minuto que la frecuencia se aleja de la óptima, por hora de franja | 120 |
+| Cada minuto que el tiempo de recorrido se aleja del óptimo, por viaje | 5 |
+| Cada minuto que el tiempo en vacío se aleja del óptimo, por bus | 2 |
+| Cada bus que no cabe en ningún patio | 100000 |
+
+4. Cada iteración se guarda (`corrida_iteraciones`) para la gráfica de líneas, y cada mejora de al menos
+   0,5 % se guarda como una solución (`soluciones`). La pantalla muestra el tiempo procesando y el avance en vivo.
+5. El usuario ve cada solución en detalle y elige con cuál queda el cuadro (`cuadros.solucion_id`, estado TERMINADO).

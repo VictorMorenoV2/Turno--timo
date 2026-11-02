@@ -27,6 +27,8 @@ app.use('/api/patios', verificarSesion, permisoBuses, require('./routes/patios')
 app.use('/api/trayectos', verificarSesion, permisoBuses, require('./routes/trayectos'));
 app.use('/api/tiempos-vacio', verificarSesion, permisoBuses, require('./routes/tiemposVacio'));
 app.use('/api/frecuencias', verificarSesion, permisoBuses, require('./routes/frecuencias'));
+app.use('/api/auxiliares', verificarSesion, permisoBuses, require('./routes/auxiliares'));
+app.use('/api/optimizacion', verificarSesion, permisoBuses, require('./routes/optimizacion'));
 
 // Manejo de errores que vienen de PostgreSQL
 app.use((error, req, res, next) => {
@@ -48,6 +50,17 @@ app.use((error, req, res, next) => {
 });
 
 const puerto = process.env.PORT || 4000;
-app.listen(puerto, () => {
+app.listen(puerto, async () => {
   console.log(`API de Turno Óptimo en http://localhost:${puerto}`);
+
+  // Si el servidor se apagó a mitad de una optimización, esa corrida queda marcada como interrumpida
+  try {
+    const db = require('./db');
+    const resultado = await db.query('SELECT fn_marcar_corridas_interrumpidas() AS total');
+    if (resultado.rows[0].total > 0) {
+      console.log(`Corridas interrumpidas marcadas como ERROR: ${resultado.rows[0].total}`);
+    }
+  } catch (error) {
+    console.error('No se pudieron revisar las corridas pendientes:', error.message);
+  }
 });

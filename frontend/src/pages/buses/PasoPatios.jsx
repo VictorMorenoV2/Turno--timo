@@ -2,10 +2,14 @@
  * Paso 2: patios del cuadro y cuántos buses tiene cada patio.
  */
 import { useEffect, useState } from 'react';
+import { Download } from 'lucide-react';
 import { peticion } from '../../api.js';
+import VentanaImportar from './VentanaImportar.jsx';
 
 export default function PasoPatios({ cuadroId }) {
   const [patios, setPatios] = useState([]);
+  const [importando, setImportando] = useState(false); // ventana de importar abierta
+  const [aviso, setAviso] = useState('');
   const [nombre, setNombre] = useState('');
   const [cantidadBuses, setCantidadBuses] = useState('');
   const [editandoId, setEditandoId] = useState(null); // id del patio que se está editando
@@ -69,8 +73,29 @@ export default function PasoPatios({ cuadroId }) {
 
   return (
     <div>
-      <h3>Paso 2 · Patios y buses por patio</h3>
-      <p className="texto-suave">Registre los patios con los que cuenta y cuántos buses hay en cada uno.</p>
+      <div className="titulo-con-accion">
+        <div>
+          <h3>Paso 2 · Patios y buses por patio</h3>
+          <p className="texto-suave">Registre los patios desde cero o impórtelos de las tablas auxiliares.</p>
+        </div>
+        <button type="button" className="boton-secundario" onClick={() => setImportando(true)}>
+          <Download size={16} /> Importar de tablas auxiliares
+        </button>
+      </div>
+
+      {aviso && <p className="mensaje-ok">{aviso}</p>}
+      {importando && (
+        <VentanaImportar
+          tipo="patios"
+          cuadroId={cuadroId}
+          alCerrar={() => setImportando(false)}
+          alImportar={(mensaje) => {
+            setImportando(false);
+            setAviso(mensaje);
+            cargarPatios();
+          }}
+        />
+      )}
 
       <form onSubmit={guardar} className="formulario-linea">
         <div>
