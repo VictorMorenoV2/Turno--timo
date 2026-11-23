@@ -639,3 +639,88 @@ td.dato { white-space: nowrap; }
   box-shadow: 0 6px 18px rgba(10, 11, 13, 0.1);
 }
 .gantt-tooltip strong { font-family: var(--fuente-datos); color: var(--ink-950); }
+
+/* ======================================================================
+   Módulo 3: Programación de Conductores
+   ====================================================================== */
+.texto-alerta { color: #9A6400; font-weight: 600; }
+.celda-contacto span { display: block; }
+.aviso-info { background: var(--route-100); border-left-color: var(--route-500); margin-top: 12px; }
+
+/* Diagrama de conjuntos */
+.conjuntos-layout { display: grid; grid-template-columns: 1.4fr 1fr; gap: 18px; align-items: start; margin-top: 8px; }
+.diagrama-conjuntos { width: 100%; height: auto; border: 1px solid var(--ink-200); border-radius: 12px; background: var(--blanco); }
+.conjunto-u { fill: var(--ink-50); stroke: var(--ink-300); stroke-width: 1.5; }
+.conjunto-n { fill: #FDECEC; stroke: #F5B5B7; stroke-width: 1.5; stroke-dasharray: 6 4; }
+.conjunto-d { fill: var(--route-100); stroke: var(--route-300); stroke-width: 1.5; }
+.conjunto-s { fill: #C9DCFF; stroke: var(--route-400); stroke-width: 1.5; }
+.conjunto-a { fill: var(--route-500); stroke: var(--blanco); stroke-width: 2; }
+.conjunto-titulo { font-family: var(--fuente-titulos); font-size: 15px; font-weight: 700; fill: var(--ink-900); }
+.conjunto-titulo-claro { fill: var(--blanco); }
+.conjunto-detalle { font-family: var(--fuente-datos); font-size: 14px; fill: var(--ink-700); }
+.conjunto-nota { font-family: var(--fuente-datos); font-size: 12px; fill: var(--ink-500); }
+.tabla-conjuntos td small { display: block; color: var(--ink-500); font-size: 0.75rem; }
+.tabla-conjuntos .fila-resultado td { background: var(--ink-100); font-weight: 600; }
+.tabla-conjuntos .fila-programacion td { background: var(--route-100); }
+.formula { font-family: var(--fuente-datos); }
+.chip-conjunto {
+  font-family: var(--fuente-datos); font-size: 0.72rem; font-weight: 600;
+  padding: 2px 7px; border-radius: 6px; border: 1px solid;
+}
+.chip-conjunto-d { background: var(--route-100); color: var(--route-700); border-color: var(--route-300); }
+.chip-conjunto-n { background: #FDECEC; color: var(--peligro); border-color: #F5B5B7; }
+
+/* Cobertura y reglas */
+.barra-cobertura { position: relative; height: 12px; margin-top: 4px; }
+.marca-50 { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; background: var(--ink-900); }
+.lista-reglas { list-style: none; padding: 0; margin: 8px 0 0; }
+.lista-reglas li {
+  display: grid; grid-template-columns: 20px 1fr auto; gap: 8px; align-items: center;
+  padding: 8px 10px; border-bottom: 1px solid var(--ink-100);
+}
+.regla-cumple svg { color: var(--exito); }
+.regla-falla svg { color: var(--peligro); }
+.regla-falla span { color: var(--peligro); font-weight: 600; }
+
+/* Lista larga de horas de viajes: sí se puede partir en varias líneas */
+td.lista-viajes { white-space: normal; line-height: 1.7; font-size: 0.85rem; }
+
+/* Gantt: texto dentro de las barras y línea de la hora */
+.gantt-texto-barra { font-family: var(--fuente-datos); font-size: 10px; font-weight: 600; fill: var(--blanco); pointer-events: none; }
+.gantt-hora line { stroke: var(--ink-950); stroke-width: 2; }
+.gantt-hora rect { fill: var(--ink-950); }
+.gantt-hora text { font-family: var(--fuente-datos); font-size: 11px; font-weight: 600; fill: var(--blanco); }
+.gantt-clave-hora { width: 3px; height: 14px; background: var(--ink-950); border-radius: 0; }
+
+/* ======================================================================
+   Módulo 4: Mini FMS
+   ====================================================================== */
+.reloj-fms { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.reloj-hora { display: flex; align-items: center; gap: 8px; }
+.reloj-hora strong { font-size: 2rem; color: var(--ink-950); }
+.reloj-hora svg { color: var(--route-500); }
+.reloj-barra { flex: 1; min-width: 220px; accent-color: var(--route-500); padding: 0; border: none; }
+.reloj-controles { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.reloj-controles select { width: auto; }
+
+.mapa-sinoptico { display: flex; flex-direction: column; gap: 10px; }
+.ruta-sinoptica { width: 100%; height: auto; border: 1px solid var(--ink-200); border-radius: 12px; background: var(--blanco); }
+.punto-bus { display: inline-block; width: 12px; height: 12px; border-radius: 50%; }
+.sinoptico-titulo { font-family: var(--fuente-titulos); font-size: 15px; font-weight: 700; fill: var(--ink-950); }
+.sinoptico-etiqueta { font-family: var(--fuente-texto); font-size: 12px; font-weight: 600; fill: var(--ink-700); }
+.sinoptico-patio { fill: var(--ink-50); stroke: var(--ink-200); }
+.sinoptico-vacio { stroke: var(--ink-300); stroke-width: 3; stroke-dasharray: 6 6; }
+.sinoptico-linea { stroke: var(--route-300); stroke-width: 8; stroke-linecap: round; }
+.sinoptico-estacion { fill: var(--blanco); stroke: var(--route-700); stroke-width: 3; }
+.sinoptico-bus circle { stroke: var(--blanco); stroke-width: 2; }
+.sinoptico-numero { font-family: var(--fuente-datos); font-size: 10px; font-weight: 700; fill: var(--blanco); pointer-events: none; }
+.sinoptico-numero-oscuro { fill: var(--ink-950); }
+
+.estado-fms-ruta { background: var(--route-100); color: var(--route-700); border: 1px solid var(--route-300); }
+.estado-fms-cabecera { background: var(--ink-100); color: var(--ink-700); border: 1px solid var(--ink-200); }
+.estado-fms-vacio_ida, .estado-fms-vacio_regreso { background: var(--ink-50); color: var(--ink-600); border: 1px dashed var(--ink-300); }
+.estado-fms-patio { background: var(--blanco); color: var(--ink-500); border: 1px solid var(--ink-200); }
+
+@media (max-width: 900px) {
+  .conjuntos-layout { grid-template-columns: 1fr; }
+}

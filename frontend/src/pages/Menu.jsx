@@ -30,20 +30,20 @@ const modulos = [
   {
     numero: 3,
     titulo: 'Programación de Conductores',
-    descripcion: 'Asignar conductores a los servicios programados.',
+    descripcion: 'Conjuntos de conductores y asignación de turnos a los buses de cada cuadro.',
     ruta: '/conductores',
     icono: Users,
     permisos: ['MOD_CONDUCTORES'],
-    disponible: false,
+    disponible: true,
   },
   {
     numero: 4,
     titulo: 'Mini FMS',
-    descripcion: 'Seguimiento de la flota en operación.',
+    descripcion: 'Mapa sinóptico y Gantt de la operación de buses y conductores.',
     ruta: '/fms',
     icono: MapPin,
     permisos: ['MOD_FMS'],
-    disponible: false,
+    disponible: true,
   },
 ];
 

@@ -9,6 +9,12 @@
  *  - Al pasar el mouse sobre una barra se muestra el detalle del viaje.
  *
  * Los datos vienen del "detalle" de la solución (lo arma services/optimizador.js).
+ *
+ * Props opcionales (los usan Programación de Conductores y el Mini FMS):
+ *  - conductorDeViaje(busNumero, textoViaje): devuelve el nombre del conductor o null.
+ *    Si se envía, los viajes sin conductor se pintan en ámbar.
+ *  - hora: minutos del día; dibuja una línea vertical con la hora actual de la simulación.
+ *  - textoAyuda: texto debajo del diagrama.
  */
 import { useRef, useState } from 'react';
 
@@ -21,8 +27,10 @@ const ALTO_BUS = 26;         // fila de cada bus
 const ALTO_VIAJE = 14;       // grosor de la barra de viaje
 const ALTO_VACIO = 6;        // grosor de la barra de recorrido en vacío
 
-const COLOR_VIAJE = '#2F6BFF'; // route-500
-const COLOR_VACIO = '#ACB0B6'; // ink-300
+const COLOR_VIAJE = '#2F6BFF';        // route-500
+const COLOR_VACIO = '#ACB0B6';        // ink-300
+const COLOR_SIN_CONDUCTOR = '#F5B544'; // ámbar (aviso): viaje sin conductor
+const BORDE_SIN_CONDUCTOR = '#B7791F';
 
 // "05:30" -> 330 minutos
 function aMinutos(hora) {
@@ -41,9 +49,10 @@ function aHora(minutos) {
   return String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0');
 }
 
-export default function GanttSolucion({ detalle }) {
+export default function GanttSolucion({ detalle, conductorDeViaje, hora, textoAyuda }) {
   const contenedor = useRef(null);
   const [tooltip, setTooltip] = useState(null);
+  const conConductores = typeof conductorDeViaje === 'function';
 
   // 1. Preparar los buses con sus viajes en minutos, agrupados por servicio (trayecto)
   const servicios = detalle.trayectos.map((t) => ({ nombre: t.nombre, viajes: t.viajes, buses: [] }));
@@ -53,7 +62,7 @@ export default function GanttSolucion({ detalle }) {
       let fin = aMinutos(llegada);
       const inicio = aMinutos(salida);
       if (fin < inicio) fin += 1440; // el viaje termina después de medianoche
-      return { inicio, fin };
+      return { texto, inicio, fin };
     });
     const vacio = bus.minutosVacio / 2; // la mitad es la ida al trayecto y la otra mitad el regreso
     const servicio = servicios.find((s) => s.nombre === bus.trayecto);
@@ -95,16 +104,31 @@ export default function GanttSolucion({ detalle }) {
   const horas = [];
   for (let m = inicioDia; m <= finDia; m += pasoHoras * 60) horas.push(m);
 
-  function mostrarTooltip(evento, lineas) {
+  // El tooltip recibe: título, líneas de texto y un valor destacado
+  function mostrarTooltip(evento, titulo, lineas, destacado) {
     const caja = contenedor.current.getBoundingClientRect();
-    setTooltip({ x: evento.clientX - caja.left, y: evento.clientY - caja.top + contenedor.current.scrollTop, lineas });
+    setTooltip({
+      x: evento.clientX - caja.left,
+      y: evento.clientY - caja.top + contenedor.current.scrollTop,
+      titulo,
+      lineas,
+      destacado,
+    });
   }
+
+  const horaVisible = hora !== undefined && hora !== null && hora >= inicioDia && hora <= finDia;
 
   return (
     <div className="gantt">
       <div className="grafico-leyenda">
-        <span><b className="gantt-clave" style={{ background: COLOR_VIAJE }} /> Viaje con pasajeros</span>
+        <span><b className="gantt-clave" style={{ background: COLOR_VIAJE }} /> Viaje{conConductores ? ' con conductor' : ' con pasajeros'}</span>
+        {conConductores && (
+          <span>
+            <b className="gantt-clave" style={{ background: COLOR_SIN_CONDUCTOR, outline: '1px solid ' + BORDE_SIN_CONDUCTOR }} /> ⚠ Viaje sin conductor
+          </span>
+        )}
         <span><b className="gantt-clave gantt-clave-vacio" style={{ background: COLOR_VACIO }} /> Recorrido en vacío (patio ↔ trayecto)</span>
+        {horaVisible && <span><b className="gantt-clave gantt-clave-hora" /> Hora de la simulación</span>}
       </div>
 
       <div className="gantt-area" ref={contenedor} onMouseLeave={() => setTooltip(null)}>
@@ -158,59 +182,71 @@ export default function GanttSolucion({ detalle }) {
                       x={x(primera.inicio - bus.vacio)} y={centro - ALTO_VACIO / 2}
                       width={Math.max(1, x(primera.inicio) - x(primera.inicio - bus.vacio) - 2)} height={ALTO_VACIO}
                       rx={2} fill={COLOR_VACIO}
-                      onMouseMove={(e) => mostrarTooltip(e, [
-                        `Bus #${bus.numero} · ${bus.patio}`,
-                        `Vacío hacia el trayecto: ${aHora(primera.inicio - bus.vacio)} - ${aHora(primera.inicio)}`,
-                        `${bus.vacio} min`,
-                      ])}
+                      onMouseMove={(e) => mostrarTooltip(e, `Bus #${bus.numero} · ${bus.patio}`,
+                        [`Vacío hacia el trayecto: ${aHora(primera.inicio - bus.vacio)} - ${aHora(primera.inicio)}`],
+                        `${bus.vacio} min`)}
                     />
                     <rect
                       x={x(ultima.fin) + 2} y={centro - ALTO_VACIO / 2}
                       width={Math.max(1, x(ultima.fin + bus.vacio) - x(ultima.fin) - 2)} height={ALTO_VACIO}
                       rx={2} fill={COLOR_VACIO}
-                      onMouseMove={(e) => mostrarTooltip(e, [
-                        `Bus #${bus.numero} · ${bus.patio}`,
-                        `Regreso al patio: ${aHora(ultima.fin)} - ${aHora(ultima.fin + bus.vacio)}`,
-                        `${bus.vacio} min`,
-                      ])}
+                      onMouseMove={(e) => mostrarTooltip(e, `Bus #${bus.numero} · ${bus.patio}`,
+                        [`Regreso al patio: ${aHora(ultima.fin)} - ${aHora(ultima.fin + bus.vacio)}`],
+                        `${bus.vacio} min`)}
                     />
                   </>
                 )}
 
                 {/* Viajes con pasajeros: se deja 2 px de separación entre viajes seguidos */}
-                {bus.viajesMin.map((v, i) => (
-                  <g
-                    key={i}
-                    className="gantt-viaje"
-                    onMouseMove={(e) => mostrarTooltip(e, [
-                      `Bus #${bus.numero} · Servicio ${bus.trayecto}`,
-                      `Viaje ${i + 1} de ${bus.viajesMin.length}: ${aHora(v.inicio)} - ${aHora(v.fin)}`,
-                      `${v.fin - v.inicio} min`,
-                    ])}
-                  >
-                    {/* Área invisible más grande para que sea fácil pasar el mouse */}
-                    <rect x={x(v.inicio)} y={fila.y} width={Math.max(2, x(v.fin) - x(v.inicio))} height={ALTO_BUS} fill="transparent" />
-                    <rect
-                      x={x(v.inicio) + 1} y={centro - ALTO_VIAJE / 2}
-                      width={Math.max(1, x(v.fin) - x(v.inicio) - 2)} height={ALTO_VIAJE}
-                      rx={3} fill={COLOR_VIAJE}
-                    />
-                  </g>
-                ))}
+                {bus.viajesMin.map((v, i) => {
+                  const conductor = conConductores ? conductorDeViaje(bus.numero, v.texto) : undefined;
+                  const sinConductor = conConductores && !conductor;
+                  const lineas = [`Viaje ${i + 1} de ${bus.viajesMin.length}: ${aHora(v.inicio)} - ${aHora(v.fin)}`];
+                  if (conConductores) lineas.push(sinConductor ? '⚠ Sin conductor asignado' : 'Conductor: ' + conductor);
+                  return (
+                    <g
+                      key={i}
+                      className="gantt-viaje"
+                      onMouseMove={(e) => mostrarTooltip(e, `Bus #${bus.numero} · Servicio ${bus.trayecto}`, lineas, `${v.fin - v.inicio} min`)}
+                    >
+                      {/* Área invisible más grande para que sea fácil pasar el mouse */}
+                      <rect x={x(v.inicio)} y={fila.y} width={Math.max(2, x(v.fin) - x(v.inicio))} height={ALTO_BUS} fill="transparent" />
+                      <rect
+                        x={x(v.inicio) + 1} y={centro - ALTO_VIAJE / 2}
+                        width={Math.max(1, x(v.fin) - x(v.inicio) - 2)} height={ALTO_VIAJE}
+                        rx={3}
+                        fill={sinConductor ? COLOR_SIN_CONDUCTOR : COLOR_VIAJE}
+                        stroke={sinConductor ? BORDE_SIN_CONDUCTOR : 'none'}
+                        strokeWidth={sinConductor ? 1 : 0}
+                      />
+                    </g>
+                  );
+                })}
               </g>
             );
           })}
+
+          {/* Línea de la hora actual de la simulación (Mini FMS) */}
+          {horaVisible && (
+            <g className="gantt-hora">
+              <line x1={x(hora)} x2={x(hora)} y1={ALTO_EJE - 4} y2={altoTotal} />
+              <rect x={x(hora) - 24} y={2} width={48} height={16} rx={4} />
+              <text x={x(hora)} y={14} textAnchor="middle">{aHora(hora)}</text>
+            </g>
+          )}
         </svg>
 
         {tooltip && (
           <div className="gantt-tooltip" style={{ left: tooltip.x + 14, top: tooltip.y + 14 }}>
-            <div className="grafico-tooltip-titulo">{tooltip.lineas[0]}</div>
-            <div>{tooltip.lineas[1]}</div>
-            <div><strong>{tooltip.lineas[2]}</strong></div>
+            <div className="grafico-tooltip-titulo">{tooltip.titulo}</div>
+            {tooltip.lineas.map((linea) => <div key={linea}>{linea}</div>)}
+            <div><strong>{tooltip.destacado}</strong></div>
           </div>
         )}
       </div>
-      <p className="ayuda">La misma información está en la tabla "Ver la programación de los buses" de abajo.</p>
+      <p className="ayuda">
+        {textoAyuda || 'La misma información está en la tabla "Ver la programación de los buses" de abajo.'}
+      </p>
     </div>
   );
 }

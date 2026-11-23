@@ -10,14 +10,15 @@ Práctica profesional de Ingeniería de Sistemas (2026).
 |---|---|---|
 | 1 | Administración de Usuarios | Funcional (mi información, listado de usuarios, roles y permisos) |
 | 2 | Programación de Buses | Funcional (tablas auxiliares, cuadros, optimización y selección de solución) |
-| 3 | Programación de Conductores | Pendiente |
-| 4 | Mini FMS | Pendiente |
+| 3 | Programación de Conductores | Funcional (tablas auxiliares de conductores, teoría de conjuntos, asignación con reglas de trabajo y confirmación) |
+| 4 | Mini FMS | Funcional (mapa sinóptico, Gantt con reloj de simulación y estado de cada bus) |
 
 ## Tecnologías
 
-- **Base de datos:** PostgreSQL 18 (base `turno_optimo`, puerto 5433). Toda la lógica vive en funciones `fn_...`
-- **Backend:** Node.js + Express + `pg`. Solo recibe la petición, llama a la función de PostgreSQL y devuelve el resultado. Usa JWT para la sesión
-- **Frontend:** React + Vite + React Router
+- **Base de datos:** PostgreSQL 18 (base `turno_optimo`, puerto 5433). Toda la lógica de datos vive en funciones `fn_...`
+- **Backend:** Node.js + Express + `pg`. Solo recibe la petición, llama a la función de PostgreSQL y devuelve el resultado. Usa JWT para la sesión.
+  Los dos algoritmos de optimización (recocido simulado) corren en Node: `backend/src/services/`
+- **Frontend:** React + Vite + React Router, íconos Lucide y gráficas SVG hechas a mano (líneas, Gantt, conjuntos y mapa sinóptico)
 
 ## Cómo funciona una petición
 
@@ -49,6 +50,12 @@ Se pueden ver en pgAdmin: `turno_optimo → Schemas → public → Functions`.
 | Importar a un cuadro | `fn_importar_patios`, `fn_importar_trayectos`, `fn_importar_tiempos_vacio` |
 | Optimización | `fn_validar_cuadro`, `fn_iniciar_corrida`, `fn_guardar_iteraciones`, `fn_guardar_solucion`, `fn_terminar_corrida`, `fn_listar_corridas`, `fn_obtener_corrida`, `fn_listar_iteraciones`, `fn_listar_soluciones`, `fn_obtener_solucion`, `fn_confirmar_solucion`, `fn_marcar_corridas_interrumpidas` |
 | Bloqueo del cuadro | `fn_verificar_cuadro_editable`, `fn_estado_bloqueo`, `fn_listar_cuadros_bloqueados`, triggers `trg_proteger_*` |
+| Conductores | `fn_listar_conductores`, `fn_guardar_conductor`, `fn_eliminar_conductor`, `fn_listar_tiempos_conductor`, `fn_guardar_tiempo_conductor` |
+| Novedades | `fn_listar_novedades`, `fn_crear_novedad`, `fn_eliminar_novedad` |
+| Conjuntos de conductores | `fn_c_universo`, `fn_c_inactivos`, `fn_c_con_novedad`, `fn_c_licencia_vencida`, `fn_c_licencia_no_apta`, `fn_c_ocupados`, `fn_c_no_disponibles` (unión), `fn_c_disponibles` (diferencia), `fn_conjuntos_conductores`, `fn_resumen_conjuntos` |
+| Programación de conductores | `fn_listar_cuadros_para_conductores`, `fn_crear_programacion`, `fn_actualizar_programacion`, `fn_eliminar_programacion`, `fn_listar_programaciones`, `fn_obtener_programacion`, `fn_validar_parametros_conductores`, `fn_guardar_seleccion`, `fn_datos_conductores_programacion`, `fn_guardar_resultado_programacion`, `fn_limpiar_resultado_programacion`, `fn_verificar_programacion_editable`, `fn_confirmar_programacion` |
+| Bloqueo de la programación | triggers `trg_proteger_programacion`, `trg_proteger_seleccion`, `trg_proteger_asignaciones` |
+| Mini FMS | `fn_fms_listar`, `fn_fms_asignaciones` |
 | Ayuda | `fn_validar_tres_valores` (mínimo <= óptimo <= máximo) |
 
 ## Estructura de carpetas
@@ -60,16 +67,21 @@ turno-optimo/
 │   └── src/
 │       ├── server.js              Inicia la API, registra las rutas y maneja los errores de PostgreSQL
 │       ├── db.js                  Conexión a PostgreSQL
-│       ├── middleware/            Verificación de sesión (token)
-│       └── routes/                Cada ruta llama a una función fn_... de PostgreSQL
+│       ├── middleware/            Verificación de sesión (token) y de permisos
+│       ├── routes/                Cada ruta llama a una función fn_... de PostgreSQL
+│       └── services/              Algoritmos: optimizador.js (buses) y programadorConductores.js (conductores)
 └── frontend/src/
     ├── App.jsx                    Pantallas de la aplicación
     ├── api.js                     Funciones para llamar al backend
     ├── components/                Encabezado y protección de rutas
+    ├── utils/tiempo.js            Ayudas para horas y fechas
     └── pages/
         ├── Login.jsx
         ├── Menu.jsx               Las 4 tarjetas principales
-        └── buses/                 Módulo Programación de Buses
+        ├── usuarios/              Módulo Administración de Usuarios
+        ├── buses/                 Módulo Programación de Buses
+        ├── conductores/           Módulo Programación de Conductores
+        └── fms/                   Módulo Mini FMS
 ```
 
 ## Modelo de datos (Programación de Buses)
@@ -82,6 +94,17 @@ usuarios ──< cuadros ──< patios ──────┐
 
 Todos los tiempos y frecuencias usan **3 variables: mínimo, óptimo y máximo**
 (en minutos), con la regla `mínimo <= óptimo <= máximo`.
+
+## Modelo de datos (Programación de Conductores)
+
+```
+conductores ──< conductor_novedades      (incapacidad, vacaciones, permiso o suspensión, con fechas)
+            └──< conductor_tiempos_patio (minutos de la casa del conductor a cada patio auxiliar)
+
+cuadros (bloqueado) ──< programaciones_conductores (fecha de operación, reglas y resultado)
+                               ├──< programacion_seleccion (conjunto S: conductores seleccionados)
+                               └──< asignaciones_conductor (conjunto A: tramos de cada conductor)
+```
 
 ## Cómo ejecutar
 
@@ -191,3 +214,110 @@ cuándo lo confirmó (`cuadros.bloqueado_por`, `cuadros.bloqueado_en`).
 - En pantalla los pasos 1 a 5 quedan en modo solo lectura y el cuadro abre directamente en su solución.
 - Los cuadros bloqueados quedan disponibles para el módulo **Programación de Conductores**
   (`fn_listar_cuadros_bloqueados`), al que se pasa con el botón "Continuar a Programación de Conductores".
+
+## Programación de Conductores
+
+**Tablas auxiliares de conductores** (botón "Tablas auxiliares"):
+
+- **Conductores**: nombres, documento, fecha de nacimiento (edad), celular, correo, dirección, contacto de
+  emergencia, licencia (número, categoría y vencimiento), tiempo de desplazamiento de la casa al patio y estado.
+- **Novedades**: incapacidades, vacaciones, permisos y suspensiones con fecha de inicio y fin.
+- **Tiempos a patios**: minutos de la casa de cada conductor a cada patio auxiliar. Si no hay un tiempo
+  específico se usa el tiempo general del conductor.
+
+Una **programación** se hace sobre un **cuadro bloqueado** (con su solución definitiva) para una **fecha de
+operación**. El editor tiene 3 pasos:
+
+1. **Datos y reglas**: fecha y reglas de trabajo (`fn_validar_parametros_conductores`).
+2. **Conjuntos y selección**: diagrama de conjuntos y selección de los conductores.
+3. **Programación**: cálculo, revisión de las reglas, Gantt de los conductores, Gantt de los buses con el
+   conductor de cada viaje y confirmación.
+
+### Teoría de conjuntos
+
+Cada conjunto es una función de PostgreSQL que devuelve los id de sus conductores:
+
+| Símbolo | Conjunto | Función |
+|---|---|---|
+| U | Universo: todos los conductores | `fn_c_universo` |
+| R | Retirados (inactivos) | `fn_c_inactivos` |
+| I, V, P, Su | Con incapacidad, vacaciones, permiso o suspensión en la fecha | `fn_c_con_novedad` |
+| L | Licencia vencida en la fecha | `fn_c_licencia_vencida` |
+| C | Licencia que no sirve para bus (distinta de C2 y C3) | `fn_c_licencia_no_apta` |
+| O | Ocupados en otra programación confirmada de la misma fecha | `fn_c_ocupados` |
+
+- No disponibles: **N = R ∪ I ∪ V ∪ P ∪ Su ∪ L ∪ C ∪ O** (`UNION` en `fn_c_no_disponibles`).
+- Disponibles: **D = U − N** (`EXCEPT` en `fn_c_disponibles`).
+- El usuario elige una cantidad de conductores: **S ⊆ D** (`fn_guardar_seleccion` rechaza a quien no esté en D).
+  El botón "Seleccionar los más cercanos" elige los de menor desplazamiento al patio del cuadro.
+- El algoritmo le da trabajo a **A ⊆ S**; los de **S − A** quedan de reserva.
+- Un conductor puede estar en varios subconjuntos a la vez (por ejemplo, incapacitado y con la licencia
+  vencida). Por eso la suma de los subconjuntos puede ser mayor que |N| (principio de inclusión–exclusión).
+
+### Reglas de trabajo (paso 1)
+
+| Regla | Por defecto | Rango permitido |
+|---|---|---|
+| Jornada máxima de trabajo | 480 min (8 h) | 240 a 720 |
+| Conducción continua máxima | 240 min | 60 a 360 |
+| Descanso mínimo entre dos tramos | 30 min | 15 a 240 |
+| Tramos por conductor | 2 | 1 a 3 |
+| Alistamiento del bus antes de salir del patio | 15 min | 0 a 60 |
+| Desplazamiento máximo de la casa al patio | 90 min | 10 a 300 |
+| Amplitud máxima (del inicio del primer tramo al fin del último) | 720 min | 240 a 960 y no menor que la jornada |
+
+### Algoritmo (`backend/src/services/programadorConductores.js`)
+
+1. El día de cada bus se divide en **tramos** con relevo en la cabecera. Un tramo es: alistamiento + vacío
+   de ida + viajes + vacío de regreso. Dura como máximo `jornada / tramos por conductor` y respeta la
+   conducción continua (una espera de 15 min o más en la cabecera cuenta como pausa).
+2. Reparto inicial **goloso** (primero el primer tramo de cada bus, para que todos tengan conductor) y luego
+   **recocido simulado** (5000 iteraciones): en cada iteración un tramo cambia de conductor al azar
+   (o, pocas veces, queda sin conductor) y se acepta según el costo.
+3. Restricciones: jornada máxima, tramos máximos, descanso entre tramos, amplitud máxima, desplazamiento
+   máximo de la casa al patio, un solo patio por conductor en el día y sin cruces de horario.
+4. Costo (mientras más bajo, mejor):
+
+| Concepto | Costo |
+|---|---|
+| Cada viaje sin conductor | 100 |
+| Cada bus sin ningún conductor | 2000 |
+| Cada conductor usado (se prefiere dejar reserva) | 30 |
+| Cada minuto de desplazamiento casa-patio (ida y regreso) | 1 |
+
+### Confirmación y bloqueo de la programación
+
+`fn_confirmar_programacion` solo confirma si:
+
+- La programación ya está calculada.
+- **Al menos el 50 % de los viajes tiene conductor** (puede haber viajes sin conductor).
+- Todos los buses tienen al menos un conductor.
+- Todos los asignados siguen disponibles en la fecha (A − D = ∅).
+- El cuadro no tiene otra programación confirmada para esa fecha.
+
+Al confirmar, los triggers `trg_proteger_programacion`, `trg_proteger_seleccion` y `trg_proteger_asignaciones`
+rechazan cualquier cambio (pantalla, API o pgAdmin), y los conductores asignados pasan al conjunto **O**
+(ocupados) para cualquier otro cuadro de esa misma fecha.
+
+Otras reglas validadas en PostgreSQL:
+
+- El conductor debe ser mayor de edad; el celular tiene 10 dígitos y empieza por 3; documento y correo no se repiten.
+- La fecha de operación no puede ser una fecha pasada.
+- Dos novedades del **mismo tipo** no se pueden cruzar en fechas; de **distinto tipo** sí (intersección de conjuntos).
+- Un conductor que ya se usó en programaciones no se elimina: se marca como inactivo (pasa al conjunto R).
+
+## Mini FMS
+
+Muestra los cuadros que ya tienen buses y **conductores asignados con programación confirmada** (`fn_fms_listar`).
+Al abrir uno se ve:
+
+- **Reloj de simulación**: barra para mover la hora, reproducir o pausar y velocidad x60, x300 o x900.
+  Si la fecha de operación es hoy aparece el botón "Hora actual".
+- **Mapa sinóptico** de cada ruta (esquema tipo metro, no geográfico): nombre de la ruta, cuadro con los buses
+  que están en cada patio, línea punteada del recorrido en vacío, línea de ida y línea de regreso. Cada bus se
+  dibuja donde va a esa hora: **azul** con conductor y **ámbar** sin conductor.
+- **Diagrama de Gantt** de la programación de buses con una línea en la hora de la simulación. Los viajes sin
+  conductor se ven en ámbar y, al pasar el mouse, se ve el conductor de cada viaje.
+- **Tabla de estado** de cada bus: en patio, vacío hacia la ruta, en ruta (con % de avance), en cabecera o
+  regresando al patio, con su viaje (actual o próximo) y su conductor. Si un conductor asignado tiene una
+  novedad en esa fecha (por ejemplo, se incapacitó después de confirmar) aparece una alerta (`fn_fms_asignaciones`).

@@ -30,6 +30,14 @@ app.use('/api/frecuencias', verificarSesion, permisoBuses, require('./routes/fre
 app.use('/api/auxiliares', verificarSesion, permisoBuses, require('./routes/auxiliares'));
 app.use('/api/optimizacion', verificarSesion, permisoBuses, require('./routes/optimizacion'));
 
+// Módulo Programación de Conductores: requiere el permiso MOD_CONDUCTORES
+const permisoConductores = requierePermiso('MOD_CONDUCTORES');
+app.use('/api/conductores', verificarSesion, permisoConductores, require('./routes/conductores'));
+app.use('/api/programacion-conductores', verificarSesion, permisoConductores, require('./routes/programacionConductores'));
+
+// Módulo Mini FMS: requiere el permiso MOD_FMS
+app.use('/api/fms', verificarSesion, requierePermiso('MOD_FMS'), require('./routes/fms'));
+
 // Manejo de errores que vienen de PostgreSQL
 app.use((error, req, res, next) => {
   // Validaciones de nuestras funciones fn_... (RAISE EXCEPTION)
