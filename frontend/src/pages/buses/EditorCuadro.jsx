@@ -14,12 +14,14 @@
  *
  * Cuando se confirma la solución definitiva el cuadro queda BLOQUEADO:
  * los pasos 1 a 5 se muestran en modo solo lectura (y PostgreSQL rechaza cualquier cambio).
+ * Si se necesita cambiar un cuadro bloqueado, se crea una copia editable (VentanaCopiarCuadro).
  */
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Lock } from 'lucide-react';
+import { Copy, Lock } from 'lucide-react';
 import Encabezado from '../../components/Encabezado.jsx';
 import { peticion } from '../../api.js';
+import VentanaCopiarCuadro from './VentanaCopiarCuadro.jsx';
 import PasoDatosGenerales from './PasoDatosGenerales.jsx';
 import PasoPatios from './PasoPatios.jsx';
 import PasoTrayectos from './PasoTrayectos.jsx';
@@ -40,6 +42,9 @@ export default function EditorCuadro() {
   // Al crear un cuadro se llega aquí con { paso: 2 } para seguir en el paso de patios
   const [pasoActual, setPasoActual] = useState(location.state?.paso || 1);
   const [bloqueo, setBloqueo] = useState(null); // información del bloqueo (null = aún no se sabe)
+  const [mensaje, setMensaje] = useState('');   // por ejemplo, el resultado de copiar un cuadro
+  const [error, setError] = useState('');
+  const [cuadroACopiar, setCuadroACopiar] = useState(null); // cuadro de la ventana "Copiar cuadro"
 
   const esNuevo = !id;
   const bloqueado = bloqueo !== null && bloqueo.bloqueado;
@@ -52,9 +57,29 @@ export default function EditorCuadro() {
     if (datos.bloqueado && irASolucion) setPasoActual(6);
   }
 
+  // Se ejecuta al abrir el editor y cada vez que cambia el cuadro (por ejemplo, al pasar a una copia)
   useEffect(() => {
+    setBloqueo(null);
+    setError('');
+    setMensaje(location.state?.mensaje || '');
     cargarBloqueo(!location.state?.paso);
   }, [id]);
+
+  // Abre la ventana "Copiar cuadro" con el nombre y la descripción del cuadro actual
+  async function abrirCopia() {
+    try {
+      setCuadroACopiar(await peticion('GET', '/cuadros/' + id));
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  // La copia se abre en este mismo editor, en el paso 1
+  function alCopiar(cuadroNuevo, textoMensaje) {
+    setCuadroACopiar(null);
+    setPasoActual(1);
+    navegar('/buses/cuadros/' + cuadroNuevo.nuevo_id, { state: { paso: 1, mensaje: textoMensaje } });
+  }
 
   // Cuando se crea el cuadro, se cambia la dirección a /buses/cuadros/:id y se pasa al paso 2
   function alGuardarCuadro(cuadro) {
@@ -71,6 +96,9 @@ export default function EditorCuadro() {
         <Link to="/buses" className="enlace-volver">← Volver a la lista de cuadros</Link>
         <h2>{esNuevo ? 'Nuevo cuadro' : 'Cuadro #' + id}</h2>
 
+        {mensaje && pasoActual === 1 && <p className="mensaje-ok">{mensaje}</p>}
+        {error && <p className="mensaje-error">{error}</p>}
+
         {bloqueado && (
           <div className="aviso-bloqueo">
             <Lock size={18} />
@@ -79,9 +107,12 @@ export default function EditorCuadro() {
               <span>
                 Confirmado por {bloqueo.bloqueado_por || '—'} el {formatearFecha(bloqueo.bloqueado_en)} ·
                 solución de la iteración {bloqueo.solucion_iteracion} con {bloqueo.solucion_buses} buses.
-                Los pasos 1 a 5 son de solo lectura.
+                Los pasos 1 a 5 son de solo lectura. Para hacer cambios, cree una copia editable.
               </span>
             </div>
+            <button type="button" className="boton-secundario boton-pequeno" onClick={abrirCopia}>
+              <Copy size={14} /> Crear una copia editable
+            </button>
           </div>
         )}
 
@@ -104,7 +135,8 @@ export default function EditorCuadro() {
           })}
         </div>
 
-        <div className="panel">
+        {/* key: si cambia el cuadro (por ejemplo, al abrir una copia) los pasos se vuelven a cargar */}
+        <div className="panel" key={id || 'nuevo'}>
           {/* fieldset disabled: deshabilita de una vez todos los campos y botones de los pasos 1 a 5 */}
           <fieldset className="fieldset-bloqueo" disabled={bloqueado}>
             {pasoActual === 1 && <PasoDatosGenerales cuadroId={id} alGuardar={alGuardarCuadro} />}
@@ -130,6 +162,10 @@ export default function EditorCuadro() {
           </div>
         )}
       </main>
+
+      {cuadroACopiar && (
+        <VentanaCopiarCuadro cuadro={cuadroACopiar} alCopiar={alCopiar} alCerrar={() => setCuadroACopiar(null)} />
+      )}
     </div>
   );
 }

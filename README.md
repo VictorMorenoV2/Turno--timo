@@ -41,7 +41,7 @@ Se pueden ver en pgAdmin: `turno_optimo → Schemas → public → Functions`.
 | Usuarios | `fn_login`, `fn_registrar_usuario`, `fn_restablecer_contrasena`, `fn_cambiar_contrasena`, `fn_validar_contrasena` |
 | Administración de usuarios | `fn_mi_informacion`, `fn_listar_usuarios`, `fn_actualizar_usuario` |
 | Roles y permisos | `fn_usuario_tiene_permiso`, `fn_permisos_usuario`, `fn_listar_roles`, `fn_listar_permisos`, `fn_listar_rol_permisos`, `fn_guardar_permisos_rol` |
-| Cuadros | `fn_listar_cuadros`, `fn_obtener_cuadro`, `fn_crear_cuadro`, `fn_actualizar_cuadro`, `fn_eliminar_cuadro` |
+| Cuadros | `fn_listar_cuadros`, `fn_obtener_cuadro`, `fn_crear_cuadro`, `fn_actualizar_cuadro`, `fn_eliminar_cuadro`, `fn_copiar_cuadro` |
 | Patios | `fn_listar_patios`, `fn_guardar_patio`, `fn_eliminar_patio` |
 | Trayectos | `fn_listar_trayectos`, `fn_guardar_trayecto`, `fn_guardar_tiempos_trayecto`, `fn_eliminar_trayecto` |
 | Tiempos en vacío | `fn_listar_tiempos_vacio`, `fn_guardar_tiempo_vacio` |
@@ -214,6 +214,23 @@ cuándo lo confirmó (`cuadros.bloqueado_por`, `cuadros.bloqueado_en`).
 - En pantalla los pasos 1 a 5 quedan en modo solo lectura y el cuadro abre directamente en su solución.
 - Los cuadros bloqueados quedan disponibles para el módulo **Programación de Conductores**
   (`fn_listar_cuadros_bloqueados`), al que se pasa con el botón "Continuar a Programación de Conductores".
+
+## Copiar un cuadro
+
+Cualquier cuadro se puede copiar, también uno **bloqueado**: botón **Copiar** en la lista de cuadros o
+**Crear una copia editable** en el aviso de bloqueo del editor. La ventana pide el nombre de la copia
+(por defecto "Copia de ...") y su descripción.
+
+`fn_copiar_cuadro` crea el cuadro nuevo en **BORRADOR** y, en una sola transacción, copia:
+
+- Los patios y la cantidad de buses de cada uno.
+- Los trayectos con su distancia y sus tiempos de recorrido.
+- Los tiempos en vacío y las frecuencias, apuntando a los patios y trayectos **de la copia**
+  (la función guarda qué id nuevo le tocó a cada patio y trayecto).
+
+No se copian las optimizaciones, las soluciones, la solución definitiva, el bloqueo ni las programaciones de
+conductores, así la copia se puede editar y volver a optimizar sin afectar el cuadro original.
+La copia debe tener un nombre diferente al del cuadro original. Al crearla se abre en el editor, en el paso 1.
 
 ## Programación de Conductores
 

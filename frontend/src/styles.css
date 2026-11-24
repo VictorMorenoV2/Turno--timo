@@ -617,6 +617,31 @@ td.dato { white-space: nowrap; }
 }
 .caja-definitiva .texto-suave { margin: 0; }
 
+/* ---------- Copiar un cuadro ---------- */
+/* Botones de una fila de tabla: en una sola línea y, en pantallas angostas, pasan a otra línea en vez de cortarse */
+.botones-fila { display: flex; gap: 6px; }
+@media (max-width: 1180px) {
+  .botones-fila { flex-wrap: wrap; }
+}
+.aviso-bloqueo > div { flex: 1; }
+.aviso-bloqueo > button { flex-shrink: 0; align-self: center; }
+.aviso-bloqueo > button svg { margin-top: 0; }
+/* En el celular el botón del aviso pasa debajo del texto, a todo el ancho */
+@media (max-width: 640px) {
+  .aviso-bloqueo { flex-wrap: wrap; }
+  .aviso-bloqueo > div { flex: 1 1 0; }
+  .aviso-bloqueo > button { flex-basis: 100%; }
+}
+.resumen-copia { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 4px; }
+.resumen-copia > div { border: 1px solid var(--ink-100); border-radius: 10px; padding: 10px 12px; }
+.resumen-copia strong { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; }
+.resumen-copia ul { margin: 6px 0 0; padding-left: 18px; font-size: 0.84rem; color: var(--ink-600); }
+.resumen-copia .se-copia strong { color: var(--exito); }
+.resumen-copia .no-se-copia strong { color: var(--ink-500); }
+@media (max-width: 560px) {
+  .resumen-copia { grid-template-columns: 1fr; }
+}
+
 /* ---------- Diagrama de Gantt ---------- */
 .gantt { margin-top: 8px; }
 .gantt-area {

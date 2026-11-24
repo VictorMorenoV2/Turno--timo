@@ -7,6 +7,7 @@
  * GET    /api/cuadros/:id              fn_obtener_cuadro
  * PUT    /api/cuadros/:id              fn_actualizar_cuadro
  * DELETE /api/cuadros/:id              fn_eliminar_cuadro
+ * POST   /api/cuadros/:id/copiar       fn_copiar_cuadro (cuadro nuevo en BORRADOR con la misma configuración)
  *
  * Datos de cada paso del cuadro:
  * GET    /api/cuadros/:id/patios          fn_listar_patios
@@ -32,6 +33,19 @@ router.post('/', async (req, res, next) => {
   try {
     const { nombre, descripcion } = req.body;
     const resultado = await db.query('SELECT * FROM fn_crear_cuadro($1, $2, $3)', [nombre, descripcion, req.usuario.id]);
+    res.status(201).json(resultado.rows[0]);
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Copia un cuadro existente (también uno bloqueado): patios, trayectos, tiempos en vacío y frecuencias
+router.post('/:id/copiar', async (req, res, next) => {
+  try {
+    const { nombre, descripcion } = req.body;
+    const resultado = await db.query('SELECT * FROM fn_copiar_cuadro($1, $2, $3, $4)', [
+      req.params.id, nombre, descripcion, req.usuario.id,
+    ]);
     res.status(201).json(resultado.rows[0]);
   } catch (error) {
     next(error);

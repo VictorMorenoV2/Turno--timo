@@ -1,18 +1,20 @@
 /**
  * Programación de Buses - Lista de cuadros.
- * Permite buscar los cuadros creados, abrirlos, eliminarlos o crear uno nuevo.
+ * Permite buscar los cuadros creados, abrirlos, copiarlos, eliminarlos o crear uno nuevo.
  */
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Database, Lock } from 'lucide-react';
+import { Copy, Database, Lock } from 'lucide-react';
 import Encabezado from '../../components/Encabezado.jsx';
 import { peticion } from '../../api.js';
+import VentanaCopiarCuadro from './VentanaCopiarCuadro.jsx';
 
 export default function ListaCuadros() {
   const navegar = useNavigate();
   const [cuadros, setCuadros] = useState([]);
   const [buscar, setBuscar] = useState('');
   const [error, setError] = useState('');
+  const [cuadroACopiar, setCuadroACopiar] = useState(null); // cuadro de la ventana "Copiar cuadro"
 
   async function cargarCuadros() {
     try {
@@ -44,10 +46,15 @@ export default function ListaCuadros() {
     }
   }
 
+  // Al crear la copia se abre directamente en el editor, en el paso 1
+  function alCopiar(cuadroNuevo, mensaje) {
+    navegar('/buses/cuadros/' + cuadroNuevo.nuevo_id, { state: { paso: 1, mensaje } });
+  }
+
   return (
     <div>
       <Encabezado />
-      <main className="contenedor">
+      <main className="contenedor contenedor-ancho">
         <Link to="/" className="enlace-volver">← Volver al menú</Link>
         <h2>Programación de Buses</h2>
         <p className="texto-suave">Un cuadro es el marco de trabajo donde se parametriza la programación de buses.</p>
@@ -108,13 +115,20 @@ export default function ListaCuadros() {
                   <td className="dato">{cuadro.solucion_id ? cuadro.solucion_buses + ' buses' : '—'}</td>
                   <td className="dato">{new Date(cuadro.creado_en).toLocaleDateString()}</td>
                   <td className="acciones">
-                    <button className="boton-pequeno" onClick={() => navegar('/buses/cuadros/' + cuadro.id)}>
-                      {cuadro.estado === 'BLOQUEADO' ? 'Ver' : 'Abrir'}
-                    </button>
-                    {/* Un cuadro bloqueado no se puede eliminar (PostgreSQL también lo impide) */}
-                    {cuadro.estado !== 'BLOQUEADO' && (
-                      <button className="boton-pequeno boton-peligro" onClick={() => eliminar(cuadro)}>Eliminar</button>
-                    )}
+                    {/* botones-fila: si no caben en una línea, bajan a la siguiente en vez de cortarse */}
+                    <div className="botones-fila">
+                      <button className="boton-pequeno" onClick={() => navegar('/buses/cuadros/' + cuadro.id)}>
+                        {cuadro.estado === 'BLOQUEADO' ? 'Ver' : 'Abrir'}
+                      </button>
+                      {/* Cualquier cuadro se puede copiar, también uno bloqueado */}
+                      <button className="boton-pequeno boton-secundario" onClick={() => setCuadroACopiar(cuadro)}>
+                        <Copy size={13} /> Copiar
+                      </button>
+                      {/* Un cuadro bloqueado no se puede eliminar (PostgreSQL también lo impide) */}
+                      {cuadro.estado !== 'BLOQUEADO' && (
+                        <button className="boton-pequeno boton-peligro" onClick={() => eliminar(cuadro)}>Eliminar</button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -122,6 +136,10 @@ export default function ListaCuadros() {
           </table>
         </div>
       </main>
+
+      {cuadroACopiar && (
+        <VentanaCopiarCuadro cuadro={cuadroACopiar} alCopiar={alCopiar} alCerrar={() => setCuadroACopiar(null)} />
+      )}
     </div>
   );
 }
